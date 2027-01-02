@@ -852,6 +852,143 @@ internal static class SessionChecks
             check(recViaHint != null && recViaHint.SequenceEqual(fakePng1),
                 "CodexRolloutImageRecovery resolves remembered rollout hint without explicit sessionKey");
             CodexRolloutImageRecovery.ClearCacheForTest();
+
+            // 10) Codex request_user_input_async + <send_user_message_question_reply> end-to-end lifecycle
+            var asyncRollout = Path.Combine(sessions, "codex-async-q.jsonl");
+            var asyncKey = "codex/async-thread-1";
+            Write(Path.Combine(root, "state_5.sqlite"), $$"""
+                INSERT INTO threads VALUES ('async-thread-1','{{asyncRollout.Replace("'", "''")}}','Async Q','{{root.Replace("'", "''")}}',2000,0,'user','Codex Desktop','cli');
+                """);
+            string asyncArgs = System.Text.Json.JsonSerializer.Serialize(new
+            {
+                questions = new object[]
+                {
+                    new { title = "方便的话，告诉我小米手机型号和车机图标。不确定的项可以先跳过。" },
+                    new
+                    {
+                        title = "你现在手头有没有可用于做盒子的设备？",
+                        options = new[] { "先用 Windows 电脑和小米手机验证", "有树莓派或其他 Linux 开发板" }
+                    }
+                }
+            });
+            File.WriteAllLines(asyncRollout, [
+                System.Text.Json.JsonSerializer.Serialize(new
+                {
+                    timestamp = "2027-01-02T03:02:00Z",
+                    type = "event_msg",
+                    payload = new { type = "task_started", turn_id = "t-async-1" }
+                }),
+                System.Text.Json.JsonSerializer.Serialize(new
+                {
+                    timestamp = "2027-01-02T03:02:14Z",
+                    type = "response_item",
+                    payload = new
+                    {
+                        type = "function_call",
+                        name = "request_user_input_async",
+                        call_id = "call_async_1",
+                        status = "completed",
+                        arguments = asyncArgs
+                    }
+                }),
+                System.Text.Json.JsonSerializer.Serialize(new
+                {
+                    timestamp = "2027-01-02T03:02:15Z",
+                    type = "response_item",
+                    payload = new
+                    {
+                        type = "function_call_output",
+                        call_id = "call_async_1",
+                        output = "{\"accepted\":true}"
+                    }
+                }),
+                System.Text.Json.JsonSerializer.Serialize(new
+                {
+                    timestamp = "2027-01-02T03:02:21Z",
+                    type = "response_item",
+                    payload = new
+                    {
+                        type = "custom_tool_call",
+                        name = "exec",
+                        call_id = "call_exec_after",
+                        status = "completed",
+                        input = "web search while waiting"
+                    }
+                }),
+                System.Text.Json.JsonSerializer.Serialize(new
+                {
+                    timestamp = "2027-01-02T03:02:22Z",
+                    type = "response_item",
+                    payload = new
+                    {
+                        type = "message",
+                        role = "assistant",
+                        content = new[] { new { type = "output_text", text = "我先查一下开源项目，你随时可以补充回答。" } }
+                    }
+                })
+            ]);
+            var asyncTail = new CodexTail();
+            var asyncTailPending = asyncTail.Read(asyncRollout, asyncKey, "Async Q", new byte[1024]);
+            check(asyncTailPending.State == Session.Running && asyncTailPending.Questions == 2,
+                "CodexTail keeps Running state and tracks pending request_user_input_async question count");
+            var asyncSess = new Session("Codex", asyncKey, "Async Q", Session.Running, 2000, "t-async-1");
+            var asyncPendingSnap = SessionActivityReader.ReadSnapshot(asyncSess, sources, limit: 20, filter: "chat");
+            var pendingAsyncCard = asyncPendingSnap.Items.FirstOrDefault(e => e.Kind == "question" && e.Prompt != null);
+            check(pendingAsyncCard != null &&
+                pendingAsyncCard.Status == "waiting" &&
+                pendingAsyncCard.Prompt!.Resolved == false &&
+                pendingAsyncCard.Prompt.ItemId == "codex-asyncq-call_async_1" &&
+                pendingAsyncCard.Prompt.Questions.Length == 2 &&
+                pendingAsyncCard.Prompt.Questions[0].Options.Length == 0 &&
+                pendingAsyncCard.Prompt.Questions[0].AllowOther &&
+                pendingAsyncCard.Prompt.Questions[1].Options.Length == 2,
+                "Pending request_user_input_async stays unresolved while {\"accepted\":true} and later tools run");
+
+            // Now append <send_user_message_question_reply> skipping Q0 and answering ONLY Q1 (index 1)!
+            string skipReplyJson = System.Text.Json.JsonSerializer.Serialize(new[]
+            {
+                new
+                {
+                    questionItemId = "[\"request_user_input_async\",\"call_async_1\",1]",
+                    question = "你现在手头有没有可用于做盒子的设备？",
+                    answer = "先用 Windows 电脑和小米手机验证"
+                }
+            });
+            File.AppendAllLines(asyncRollout, [
+                System.Text.Json.JsonSerializer.Serialize(new
+                {
+                    timestamp = "2027-01-02T03:03:25Z",
+                    type = "response_item",
+                    payload = new
+                    {
+                        type = "message",
+                        role = "user",
+                        content = new[] { new { type = "input_text", text = $"<send_user_message_question_reply>\n{skipReplyJson}\n</send_user_message_question_reply>\n" } }
+                    }
+                })
+            ]);
+            var asyncTailAnswered = asyncTail.Read(asyncRollout, asyncKey, "Async Q", new byte[1024]);
+            check(asyncTailAnswered.Questions == 0,
+                "CodexTail clears pending async question count after <send_user_message_question_reply>");
+            var asyncResolvedSnap = SessionActivityReader.ReadSnapshot(asyncSess, sources, limit: 20, filter: "chat");
+            var resolvedAsyncCard = asyncResolvedSnap.Items.FirstOrDefault(e => e.Kind == "question" && e.Prompt?.ItemId == "codex-asyncq-call_async_1");
+            check(resolvedAsyncCard != null &&
+                resolvedAsyncCard.Status == "done" &&
+                resolvedAsyncCard.Prompt!.Resolved &&
+                string.IsNullOrEmpty(resolvedAsyncCard.Prompt.Questions[0].SelectedOther) &&
+                resolvedAsyncCard.Prompt.Questions[0].SelectedOptionIds.Length == 0 &&
+                resolvedAsyncCard.Prompt.Questions[1].SelectedOptionIds.SequenceEqual(["o1"]) &&
+                asyncResolvedSnap.Items.All(e => !e.Detail.Contains("<send_user_message_question_reply>", StringComparison.OrdinalIgnoreCase)),
+                "Codex <send_user_message_question_reply> resolves exact question index even when Q0 is skipped and suppresses raw XML bubble");
+
+            // When limit=1 truncates the original function_call, the reply must still render as a clean resolved prompt card (never raw XML)
+            var asyncTruncSnap = SessionActivityReader.ReadSnapshot(asyncSess, sources, limit: 1, filter: "chat");
+            check(asyncTruncSnap.Items.Length == 1 &&
+                asyncTruncSnap.Items[0].Kind == "question" &&
+                asyncTruncSnap.Items[0].Prompt is { Resolved: true } &&
+                asyncTruncSnap.Items[0].Prompt!.Questions[0].SelectedOther == "先用 Windows 电脑和小米手机验证" &&
+                !asyncTruncSnap.Items[0].Detail.Contains("<send_user_message_question_reply>", StringComparison.OrdinalIgnoreCase),
+                "Truncated rollout still synthesizes a clean resolved prompt card from <send_user_message_question_reply>");
         }
         finally { dir.Delete(true); }
     }

@@ -2031,4 +2031,260 @@ final x = 42;
     NativeBridge.endModalOverlay();
     expect(NativeBridge.modalOverlayCount.value, 0);
   });
+
+  testWidgets('Codex request_user_input_async docks while running and submits structured XML reply', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    NativeBridge.imeVisible.value = false;
+    NativeBridge.imeAnimating.value = false;
+    NativeBridge.imeBottomPx.value = 0;
+
+    final controller = HubController();
+    addTearDown(() {
+      NativeBridge.imeVisible.value = false;
+      NativeBridge.imeAnimating.value = false;
+      NativeBridge.imeBottomPx.value = 0;
+      controller.dispose();
+    });
+
+    const codexRow = AiSessionRow(
+      key: 'codex/async-1',
+      source: 'Codex',
+      label: 'Codex',
+      title: '车载无线互联',
+      state: '运行中',
+      clock: '11:03',
+      time: 2000,
+      activity: '执行命令 · web search',
+      canReply: true,
+    );
+    controller.applyAiRowsForTest(const [codexRow]);
+
+    const asyncPrompt = AiInteractivePrompt(
+      promptKind: 'question',
+      itemId: 'codex-asyncq-call_abc123',
+      revision: 1,
+      resolved: false,
+      title: '方便的话，告诉我小米手机型号。',
+      questions: [
+        AiPromptQuestion(
+          id: 'q1',
+          header: '手机与车机',
+          question: '方便的话，告诉我小米手机型号。',
+          allowOther: true,
+          skippable: true,
+          options: [],
+        ),
+        AiPromptQuestion(
+          id: 'q2',
+          header: '可用设备',
+          question: '手头有没有可用于做盒子的设备？',
+          allowOther: true,
+          skippable: true,
+          options: [
+            AiPromptOption(id: 'o1', label: '先用 Windows 电脑和小米手机验证'),
+            AiPromptOption(id: 'o2', label: '有树莓派开发板'),
+          ],
+        ),
+      ],
+    );
+
+    const snap = AiSessionActivitySnapshot(
+      key: 'codex/async-1',
+      source: 'Codex',
+      canReply: true,
+      replyHint: '',
+      items: [
+        AiSessionActivityEntry(
+          kind: 'question',
+          title: '待确认',
+          detail: '方便的话，告诉我小米手机型号。',
+          output: '',
+          status: 'waiting',
+          timestamp: 2001,
+          prompt: asyncPrompt,
+        ),
+        // Newer assistant message AFTER request_user_input_async while Codex is still running!
+        AiSessionActivityEntry(
+          kind: 'message',
+          title: 'AI 回复',
+          detail: '我先检索一下开源协议，你随时补充回答。',
+          output: '',
+          status: 'done',
+          timestamp: 2002,
+        ),
+      ],
+      files: [],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildMobileHubTheme(Brightness.light),
+        home: Scaffold(
+          resizeToAvoidBottomInset: false,
+          body: Align(
+            alignment: Alignment.bottomCenter,
+            child: buildAiSessionActivitySheetForTest(
+              controller: controller,
+              initialSession: codexRow,
+              initialSnapshot: snap,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    // Unresolved Codex async question MUST dock even though session is running & newer messages exist
+    expect(find.byType(OrcaInteractivePromptDock), findsOneWidget);
+    expect(find.text('方便的话，告诉我小米手机型号。'), findsOneWidget);
+
+    // Format helper emits exact Codex <send_user_message_question_reply> payload
+    final wire = formatCodexAsyncQuestionReply(
+      asyncPrompt,
+      {'q2': {'o1'}},
+      {'q1': 'carlife'},
+    );
+    expect(wire, contains('<send_user_message_question_reply>'));
+    expect(wire, contains(r'[\"request_user_input_async\",\"call_abc123\",0]'));
+    expect(wire, contains(r'[\"request_user_input_async\",\"call_abc123\",1]'));
+    expect(wire, contains('"answer":"carlife"'));
+    expect(wire, contains('"answer":"先用 Windows 电脑和小米手机验证"'));
+    expect(wire, contains('</send_user_message_question_reply>'));
+  });
+
+  testWidgets('Plan Mode prompt and composer stay completely above keyboard with zero overflow', (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 3.0; // 360 x 800 dp phone
+    NativeBridge.imeVisible.value = false;
+    NativeBridge.imeAnimating.value = false;
+    NativeBridge.imeBottomPx.value = 0;
+
+    final controller = HubController();
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+      NativeBridge.imeVisible.value = false;
+      NativeBridge.imeAnimating.value = false;
+      NativeBridge.imeBottomPx.value = 0;
+      controller.dispose();
+    });
+
+    const planRow = AiSessionRow(
+      key: 'orca/plan-1',
+      source: 'Orca',
+      label: 'Orca · Codex',
+      title: '计划模式键盘防遮挡测试',
+      state: '待确认',
+      clock: '11:05',
+      time: 3000,
+      activity: '等待审阅执行计划',
+      canReply: true,
+    );
+    controller.applyAiRowsForTest(const [planRow]);
+
+    const planPrompt = AiInteractivePrompt(
+      promptKind: 'approval',
+      itemId: 'plan-item-1',
+      revision: 1,
+      resolved: false,
+      title: '审阅执行计划',
+      description: '1. 先验证局域网连接\n2. 实现无线协议桥接\n3. 补充自动化回归测试',
+      questions: [
+        AiPromptQuestion(
+          id: 'a1',
+          header: '审阅执行计划',
+          question: '请确认是否按此计划执行',
+          options: [
+            AiPromptOption(id: 'allow', label: '批准计划', recommended: true, intent: 'allow_once'),
+            AiPromptOption(id: 'deny', label: '继续规划', intent: 'reject_once'),
+          ],
+        ),
+      ],
+    );
+
+    const snap = AiSessionActivitySnapshot(
+      key: 'orca/plan-1',
+      source: 'Orca',
+      canReply: true,
+      replyHint: '',
+      items: [
+        AiSessionActivityEntry(
+          kind: 'message',
+          title: 'AI 回复',
+          detail: '已生成详细实施计划，请审阅。',
+          output: '',
+          status: 'done',
+          timestamp: 3001,
+        ),
+        AiSessionActivityEntry(
+          kind: 'question',
+          title: '需要审批',
+          detail: '审阅执行计划',
+          output: '1. 批准计划\n2. 继续规划',
+          status: 'waiting',
+          timestamp: 3002,
+          prompt: planPrompt,
+        ),
+      ],
+      files: [],
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildMobileHubTheme(Brightness.light),
+        home: Scaffold(
+          resizeToAvoidBottomInset: false,
+          body: Align(
+            alignment: Alignment.bottomCenter,
+            child: buildAiSessionActivitySheetForTest(
+              controller: controller,
+              initialSession: planRow,
+              initialSnapshot: snap,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Verify Plan Mode approval formatting with reason
+    expect(
+      formatInteractivePromptReply(planPrompt, {'a1': {'deny'}}, {'a1': '先把第一步改成局域网测试'}),
+      '继续规划：先把第一步改成局域网测试',
+    );
+
+    // 1. Tap "继续规划" -> reason input opens -> focus reason TextField + open 320dp keyboard (960px @ 3x)
+    await tester.tap(find.text('继续规划'));
+    await tester.pumpAndSettle();
+
+    final dockTextField = find.descendant(
+      of: find.byType(OrcaInteractivePromptDock),
+      matching: find.byType(TextField),
+    );
+    expect(dockTextField, findsOneWidget);
+    await tester.tap(dockTextField);
+    NativeBridge.imeVisible.value = true;
+    NativeBridge.imeBottomPx.value = 960; // 320dp keyboard
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    final dockFieldRect = tester.getRect(dockTextField);
+    final sendBtnRect = tester.getRect(find.text('发送选择'));
+    const imeTopY = 800.0 - 320.0; // 480dp
+    expect(dockFieldRect.bottom, lessThanOrEqualTo(imeTopY + 0.5));
+    expect(sendBtnRect.bottom, lessThanOrEqualTo(imeTopY + 0.5));
+
+    // 2. Blur dock and focus bottom Composer TextField while keyboard is 320dp -> dock auto-collapses & composer stays strictly above keyboard
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    final allTextFields = find.byType(TextField);
+    final composerField = allTextFields.last;
+    await tester.tap(composerField);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    final composerRect = tester.getRect(composerField);
+    expect(composerRect.bottom, lessThanOrEqualTo(imeTopY + 0.5));
+  });
 }

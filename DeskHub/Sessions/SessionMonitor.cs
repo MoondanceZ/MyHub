@@ -291,7 +291,9 @@ internal sealed class SessionMonitor : IDisposable
         // already has queued follow-ups waiting, or the user explicitly tapped "排队" — so MobileHub always
         // supports edit / cancel / reorder / send-now / send-all across every AI.
         // Confirmation answers while Waiting or explicit steerNow bypass the queue immediately.
+        bool isDirectQuestionReply = cleanText.StartsWith("<send_user_message_question_reply>", StringComparison.OrdinalIgnoreCase);
         bool shouldQueue = !steerNow &&
+            !isDirectQuestionReply &&
             session.State != Session.Waiting &&
             (forceQueue ||
              session.State == Session.Running ||

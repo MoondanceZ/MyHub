@@ -744,6 +744,9 @@ class _AiSessionActivitySheetState extends State<_AiSessionActivitySheet> {
   Timer? _pollTimer;
   final TextEditingController _replyCtrl = TextEditingController();
   final FocusNode _replyFocus = FocusNode();
+  final ValueNotifier<bool> _composerFocused = ValueNotifier<bool>(false);
+  final ValueNotifier<bool> _promptInputFocused = ValueNotifier<bool>(false);
+  final Set<String> _submittedPromptKeys = <String>{};
   final ValueNotifier<int> _draftGalleryTick = ValueNotifier<int>(0);
   String _liveSessionSig = '';
 
@@ -782,6 +785,7 @@ class _AiSessionActivitySheetState extends State<_AiSessionActivitySheet> {
     NativeBridge.imeAnimating.addListener(_onImeAnimatingChanged);
     _scrollCtrl.addListener(_onScroll);
     _replyCtrl.addListener(_onDraftChanged);
+    _replyFocus.addListener(_onReplyFocusChanged);
     if (widget.initialSnapshot == null) {
       _load(silent: false);
     }
@@ -808,11 +812,22 @@ class _AiSessionActivitySheetState extends State<_AiSessionActivitySheet> {
     NativeBridge.imeAnimating.removeListener(_onImeAnimatingChanged);
     _scrollCtrl.removeListener(_onScroll);
     _replyCtrl.removeListener(_onDraftChanged);
+    _replyFocus.removeListener(_onReplyFocusChanged);
     _scrollCtrl.dispose();
     _replyCtrl.dispose();
     _replyFocus.dispose();
+    _composerFocused.dispose();
+    _promptInputFocused.dispose();
     _draftGalleryTick.dispose();
     super.dispose();
+  }
+
+  void _onReplyFocusChanged() {
+    if (!mounted) return;
+    final focused = _replyFocus.hasFocus;
+    if (_composerFocused.value != focused) {
+      _composerFocused.value = focused;
+    }
   }
 
   void _onImeAnimatingChanged() {
@@ -1760,7 +1775,13 @@ class _AiSessionActivitySheetState extends State<_AiSessionActivitySheet> {
     }
   }
 
-  Future<void> _sendReply(String text, {bool steerNow = false, bool forceQueue = false}) async {
+  Future<void> _sendReply(
+    String text, {
+    bool steerNow = false,
+    bool forceQueue = false,
+    String? echoTextOverride,
+    String? submittedPromptKey,
+  }) async {
     final trimmed = text.trim();
     final drafts = List<_DraftAttachment>.from(_pendingAttachments);
     if (_sending || (trimmed.isEmpty && drafts.isEmpty)) return;
@@ -1817,13 +1838,14 @@ class _AiSessionActivitySheetState extends State<_AiSessionActivitySheet> {
           _snapshot?.source == 'Orca' ||
           widget.initialSession.key.startsWith('orca/') ||
           widget.initialSession.key.startsWith('orca:');
+      final echoText = (echoTextOverride ?? trimmed).trim();
       final echoParts = <String>[
         for (final p in readyPaths)
           if (isOrca && _looksLikeImagePath(p))
             '![${_fileNameOfPath(p).replaceAll('[', '').replaceAll(']', '')}](${Uri.file(p, windows: true).toString().replaceAll('(', '%28').replaceAll(')', '%29')})'
           else
             '@$p',
-        if (trimmed.isNotEmpty) trimmed else if (readyPaths.isNotEmpty) '请查看以上附件',
+        if (echoText.isNotEmpty) echoText else if (readyPaths.isNotEmpty) '请查看以上附件',
       ];
       _replyCtrl.clear();
       final sentNowMs = DateTime.now().millisecondsSinceEpoch;
@@ -1836,6 +1858,10 @@ class _AiSessionActivitySheetState extends State<_AiSessionActivitySheet> {
               msg.contains('排队'));
       final imageAttachCount = readyPaths.where(_looksLikeImagePath).length;
       setState(() {
+        if (submittedPromptKey != null && submittedPromptKey.isNotEmpty) {
+          _submittedPromptKeys.add(submittedPromptKey);
+          _promptInputFocused.value = false;
+        }
         _pendingAttachments.clear();
         _aiSuggestions = const [];
         _suggestLoading = false;
@@ -1993,7 +2019,8 @@ class _AiSessionActivitySheetState extends State<_AiSessionActivitySheet> {
       if (pr != null &&
           !pr.resolved &&
           candidate.status == 'waiting' &&
-          (session.isWaiting || (session.isRunning && i == serverItems.length - 1))) {
+          !_submittedPromptKeys.contains('${pr.itemId}#${pr.revision}') &&
+          (session.isWaiting || session.isRunning)) {
         dockedPromptEntry = candidate;
         break;
       }
@@ -2029,7 +2056,7 @@ class _AiSessionActivitySheetState extends State<_AiSessionActivitySheet> {
     final screenSize = MediaQuery.sizeOf(context);
     final topSafe = MediaQuery.viewPaddingOf(context).top;
     final maxAvailable = (screenSize.height - topSafe - 12).clamp(320.0, screenSize.height);
-    final sheetHeight = (screenSize.height * 0.92).clamp(320.0, maxAvailable);
+    final sheetHeight = (screenSize.height * 0.94).clamp(320.0, maxAvailable);
 
     final activityBody = (_loading || _loadingMore || _waitingForConnection) && displayItems.isEmpty && dockedPromptEntry == null
         ? Center(
@@ -2276,163 +2303,243 @@ class _AiSessionActivitySheetState extends State<_AiSessionActivitySheet> {
                 ),
                 Divider(height: 1, color: c.borderSoft),
                 Expanded(
-                  child: Stack(
-                    children: [
-                      Positioned.fill(
-                        child: RepaintBoundary(child: activityBody),
-                      ),
-                      if (_completionTrigger != null && canReply)
-                        Positioned.fill(
-                          child: LayoutBuilder(
-                            builder: (ctx, box) {
-                              if (box.maxHeight < 64) return const SizedBox.shrink();
-                              final panelMaxH = (box.maxHeight - 4).clamp(60.0, 290.0);
-                              return Stack(
-                                children: [
+                  child: LayoutBuilder(
+                    builder: (ctx, middleBox) {
+                      final availH = middleBox.maxHeight;
+                      return Column(
+                        children: [
+                          Expanded(
+                            child: Stack(
+                              children: [
+                                Positioned.fill(
+                                  child: RepaintBoundary(child: activityBody),
+                                ),
+                                if (_completionTrigger != null && canReply)
                                   Positioned.fill(
-                                    child: GestureDetector(
-                                      behavior: HitTestBehavior.translucent,
-                                      onTap: () {
-                                        _completionDebounce?.cancel();
-                                        setState(() {
-                                          _dismissedCompletion = _completionTrigger;
-                                          _completionTrigger = null;
-                                          _completionLoading = false;
-                                        });
+                                    child: LayoutBuilder(
+                                      builder: (ctx, box) {
+                                        if (box.maxHeight < 64) return const SizedBox.shrink();
+                                        final panelMaxH = (box.maxHeight - 4).clamp(60.0, 290.0);
+                                        return Stack(
+                                          children: [
+                                            Positioned.fill(
+                                              child: GestureDetector(
+                                                behavior: HitTestBehavior.translucent,
+                                                onTap: () {
+                                                  _completionDebounce?.cancel();
+                                                  setState(() {
+                                                    _dismissedCompletion = _completionTrigger;
+                                                    _completionTrigger = null;
+                                                    _completionLoading = false;
+                                                  });
+                                                },
+                                              ),
+                                            ),
+                                            Positioned(
+                                              left: 0,
+                                              right: 0,
+                                              bottom: 0,
+                                              child: OrcaCompletionPanel(
+                                                mode: _completionTrigger!.mode,
+                                                query: _completionTrigger!.query,
+                                                items: _completionItems,
+                                                loading: _completionLoading,
+                                                maxHeight: panelMaxH,
+                                                onSelect: _applyCompletion,
+                                                onDismiss: () {
+                                                  _completionDebounce?.cancel();
+                                                  setState(() {
+                                                    _dismissedCompletion = _completionTrigger;
+                                                    _completionTrigger = null;
+                                                    _completionLoading = false;
+                                                  });
+                                                },
+                                              ),
+                                            ),
+                                          ],
+                                        );
                                       },
                                     ),
                                   ),
-                                  Positioned(
-                                    left: 0,
-                                    right: 0,
-                                    bottom: 0,
-                                    child: OrcaCompletionPanel(
-                                      mode: _completionTrigger!.mode,
-                                      query: _completionTrigger!.query,
-                                      items: _completionItems,
-                                      loading: _completionLoading,
-                                      maxHeight: panelMaxH,
-                                      onSelect: _applyCompletion,
-                                      onDismiss: () {
-                                        _completionDebounce?.cancel();
-                                        setState(() {
-                                          _dismissedCompletion = _completionTrigger;
-                                          _completionTrigger = null;
-                                          _completionLoading = false;
-                                        });
-                                      },
-                                    ),
-                                  ),
-                                ],
-                              );
-                            },
+                              ],
+                            ),
                           ),
-                        ),
-                    ],
+                          if (_completionTrigger == null || !canReply) ...[
+                            if (dockedPromptEntry != null && dockedPromptEntry.prompt != null)
+                              AnimatedBuilder(
+                                animation: Listenable.merge([
+                                  _composerFocused,
+                                  _promptInputFocused,
+                                  NativeBridge.imeVisible,
+                                ]),
+                                builder: (_, _) {
+                                  final imeOpen = NativeBridge.imeVisible.value;
+                                  final composerEditing = _composerFocused.value;
+                                  final promptEditing = _promptInputFocused.value;
+                                  final trayReserve =
+                                      mergedQueued.isNotEmpty && !promptEditing ? 46.0 : 0.0;
+                                  final usableH =
+                                      (availH - trayReserve).clamp(44.0, availH);
+                                  final double dockMaxH;
+                                  if (promptEditing) {
+                                    dockMaxH = (usableH - 6).clamp(44.0, usableH);
+                                  } else if (imeOpen) {
+                                    dockMaxH = (usableH * 0.68).clamp(44.0, usableH);
+                                  } else {
+                                    dockMaxH = (usableH * 0.64)
+                                        .clamp(160.0, 410.0)
+                                        .clamp(44.0, usableH);
+                                  }
+                                  final activePrompt = dockedPromptEntry!.prompt!;
+                                  final promptKey = '${activePrompt.itemId}#${activePrompt.revision}';
+                                  return OrcaInteractivePromptDock(
+                                    prompt: activePrompt,
+                                    source: session.source,
+                                    canReply: canReply,
+                                    sending: _sending,
+                                    maxHeight: dockMaxH,
+                                    forceCollapsed: composerEditing || dockMaxH < 126.0,
+                                    compactChrome: imeOpen || promptEditing || dockMaxH < 250.0,
+                                    onInputFocusChanged: (focused) {
+                                      if (mounted && _promptInputFocused.value != focused) {
+                                        _promptInputFocused.value = focused;
+                                      }
+                                    },
+                                    onRequestExpand: () {
+                                      if (_replyFocus.hasFocus) _replyFocus.unfocus();
+                                    },
+                                    onSendSelection: (payload) => _sendReply(
+                                      payload,
+                                      steerNow: true,
+                                      submittedPromptKey: promptKey,
+                                    ),
+                                    onSendStructuredSelection: (wire, display) => _sendReply(
+                                      wire,
+                                      steerNow: true,
+                                      echoTextOverride: display,
+                                      submittedPromptKey: promptKey,
+                                    ),
+                                    onOpenRemoteDesktop: _openRemoteDesktop,
+                                  );
+                                },
+                              ),
+                            if (mergedQueued.isNotEmpty)
+                              AnimatedBuilder(
+                                animation: Listenable.merge([
+                                  NativeBridge.imeVisible,
+                                  _promptInputFocused,
+                                ]),
+                                builder: (_, _) {
+                                  if (_promptInputFocused.value || availH < 96) {
+                                    return const SizedBox.shrink();
+                                  }
+                                  return OrcaQueuedMessagesTray(
+                                    messages: mergedQueued,
+                                    canReply: canReply,
+                                    sending: _sending,
+                                    sessionIsRunning: session.isRunning,
+                                    isOrca: session.source == 'Orca',
+                                    currentProvider: session.provider,
+                                    compact: NativeBridge.imeVisible.value || availH < 240,
+                                    onSendNow: (q) {
+                                      if (q.managed && !q.optimistic) {
+                                        unawaited(_runQueueAction('send_now', id: q.id));
+                                      } else if (q.text.trim().isNotEmpty) {
+                                        unawaited(_sendReply(q.text, steerNow: session.isRunning && session.source == 'Orca'));
+                                      }
+                                    },
+                                    onSteerNative: (q) {
+                                      if (q.text.trim().isNotEmpty) {
+                                        unawaited(_runQueueAction('steer_text', text: q.text));
+                                      }
+                                    },
+                                    onSendAll: () => unawaited(_runQueueAction('send_all')),
+                                    onEditMessage: (q, newText) async {
+                                      if (q.optimistic) {
+                                        setState(() {
+                                          final idx = _optimisticQueued.indexWhere((x) => x.id == q.id);
+                                          if (idx >= 0) _optimisticQueued[idx] = _optimisticQueued[idx].copyWith(text: newText);
+                                        });
+                                      } else if (q.managed) {
+                                        if (_snapshot != null) {
+                                          setState(() {
+                                            _snapshot = AiSessionActivitySnapshot(
+                                              key: _snapshot!.key,
+                                              source: _snapshot!.source,
+                                              canReply: _snapshot!.canReply,
+                                              replyHint: _snapshot!.replyHint,
+                                              items: _snapshot!.items,
+                                              files: _snapshot!.files,
+                                              hasMore: _snapshot!.hasMore,
+                                              suggestions: _snapshot!.suggestions,
+                                              queued: _snapshot!.queued
+                                                  .map((x) => x.id == q.id ? x.copyWith(text: newText) : x)
+                                                  .toList(),
+                                            );
+                                          });
+                                        }
+                                        await _runQueueAction('edit', id: q.id, text: newText);
+                                      }
+                                    },
+                                    onDeleteMessage: (q) {
+                                      if (q.optimistic) {
+                                        setState(() => _optimisticQueued.removeWhere((x) => x.id == q.id));
+                                      } else if (q.managed) {
+                                        if (_snapshot != null) {
+                                          setState(() {
+                                            _snapshot = AiSessionActivitySnapshot(
+                                              key: _snapshot!.key,
+                                              source: _snapshot!.source,
+                                              canReply: _snapshot!.canReply,
+                                              replyHint: _snapshot!.replyHint,
+                                              items: _snapshot!.items,
+                                              files: _snapshot!.files,
+                                              hasMore: _snapshot!.hasMore,
+                                              suggestions: _snapshot!.suggestions,
+                                              queued: _snapshot!.queued.where((x) => x.id != q.id).toList(),
+                                            );
+                                          });
+                                        }
+                                        unawaited(_runQueueAction('delete', id: q.id));
+                                      }
+                                    },
+                                    onReorderManaged: (orderedIds) => unawaited(
+                                      _runQueueAction('reorder', orderedIds: orderedIds, showSuccessToast: false),
+                                    ),
+                                    onResumeQueue: () => unawaited(_runQueueAction('resume')),
+                                    onClearAll: () => unawaited(_runQueueAction('clear_all')),
+                                    onFillComposer: (txt) {
+                                      _replyCtrl.value = TextEditingValue(
+                                        text: txt,
+                                        selection: TextSelection.collapsed(offset: txt.length),
+                                      );
+                                      _replyFocus.requestFocus();
+                                    },
+                                  );
+                                },
+                              ),
+                          ],
+                        ],
+                      );
+                    },
                   ),
                 ),
-                if (_completionTrigger == null || !canReply) ...[
-                  if (dockedPromptEntry != null && dockedPromptEntry.prompt != null)
-                    OrcaInteractivePromptDock(
-                      prompt: dockedPromptEntry.prompt!,
-                      source: session.source,
-                      canReply: canReply,
-                      sending: _sending,
-                      onSendSelection: _sendReply,
-                      onOpenRemoteDesktop: _openRemoteDesktop,
-                    ),
-                  if (mergedQueued.isNotEmpty)
-                    ValueListenableBuilder<bool>(
-                      valueListenable: NativeBridge.imeVisible,
-                      builder: (_, imeOpen, _) => OrcaQueuedMessagesTray(
-                        messages: mergedQueued,
-                        canReply: canReply,
-                        sending: _sending,
-                        sessionIsRunning: session.isRunning,
-                        isOrca: session.source == 'Orca',
-                        currentProvider: session.provider,
-                        compact: imeOpen,
-                        onSendNow: (q) {
-                          if (q.managed && !q.optimistic) {
-                            unawaited(_runQueueAction('send_now', id: q.id));
-                          } else if (q.text.trim().isNotEmpty) {
-                            unawaited(_sendReply(q.text, steerNow: session.isRunning && session.source == 'Orca'));
-                          }
-                        },
-                        onSteerNative: (q) {
-                          if (q.text.trim().isNotEmpty) {
-                            unawaited(_runQueueAction('steer_text', text: q.text));
-                          }
-                        },
-                        onSendAll: () => unawaited(_runQueueAction('send_all')),
-                        onEditMessage: (q, newText) async {
-                          if (q.optimistic) {
-                            setState(() {
-                              final idx = _optimisticQueued.indexWhere((x) => x.id == q.id);
-                              if (idx >= 0) _optimisticQueued[idx] = _optimisticQueued[idx].copyWith(text: newText);
-                            });
-                          } else if (q.managed) {
-                            if (_snapshot != null) {
-                              setState(() {
-                                _snapshot = AiSessionActivitySnapshot(
-                                  key: _snapshot!.key,
-                                  source: _snapshot!.source,
-                                  canReply: _snapshot!.canReply,
-                                  replyHint: _snapshot!.replyHint,
-                                  items: _snapshot!.items,
-                                  files: _snapshot!.files,
-                                  hasMore: _snapshot!.hasMore,
-                                  suggestions: _snapshot!.suggestions,
-                                  queued: _snapshot!.queued
-                                      .map((x) => x.id == q.id ? x.copyWith(text: newText) : x)
-                                      .toList(),
-                                );
-                              });
-                            }
-                            await _runQueueAction('edit', id: q.id, text: newText);
-                          }
-                        },
-                        onDeleteMessage: (q) {
-                          if (q.optimistic) {
-                            setState(() => _optimisticQueued.removeWhere((x) => x.id == q.id));
-                          } else if (q.managed) {
-                            if (_snapshot != null) {
-                              setState(() {
-                                _snapshot = AiSessionActivitySnapshot(
-                                  key: _snapshot!.key,
-                                  source: _snapshot!.source,
-                                  canReply: _snapshot!.canReply,
-                                  replyHint: _snapshot!.replyHint,
-                                  items: _snapshot!.items,
-                                  files: _snapshot!.files,
-                                  hasMore: _snapshot!.hasMore,
-                                  suggestions: _snapshot!.suggestions,
-                                  queued: _snapshot!.queued.where((x) => x.id != q.id).toList(),
-                                );
-                              });
-                            }
-                            unawaited(_runQueueAction('delete', id: q.id));
-                          }
-                        },
-                        onReorderManaged: (orderedIds) => unawaited(
-                          _runQueueAction('reorder', orderedIds: orderedIds, showSuccessToast: false),
-                        ),
-                        onResumeQueue: () => unawaited(_runQueueAction('resume')),
-                        onClearAll: () => unawaited(_runQueueAction('clear_all')),
-                        onFillComposer: (txt) {
-                          _replyCtrl.value = TextEditingValue(
-                            text: txt,
-                            selection: TextSelection.collapsed(offset: txt.length),
-                          );
-                          _replyFocus.requestFocus();
-                        },
-                      ),
-                    ),
-                ],
-                Divider(height: 1, color: c.borderSoft),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                ValueListenableBuilder<bool>(
+                  valueListenable: _promptInputFocused,
+                  builder: (_, promptEditing, composerSection) {
+                    if (promptEditing && dockedPromptEntry != null) {
+                      return const SizedBox.shrink();
+                    }
+                    return composerSection!;
+                  },
                   child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Divider(height: 1, color: c.borderSoft),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                        child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (canReply) ...[
@@ -2837,6 +2944,9 @@ class _AiSessionActivitySheetState extends State<_AiSessionActivitySheet> {
                           ],
                         ),
                       ],
+                    ],
+                  ),
+                ),
                     ],
                   ),
                 ),

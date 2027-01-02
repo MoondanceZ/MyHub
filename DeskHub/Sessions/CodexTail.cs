@@ -6,6 +6,8 @@ internal sealed class CodexTail
 {
     long offset, modified, time;
     string state = Session.Unknown, turn = "", activity = "", model = "";
+    string pendingAsyncQuestionCallId = "";
+    int pendingAsyncQuestionCount;
     // Retain only a prefix of a partial line. Tool output can span many MB.
     readonly byte[] prefix = new byte[4096];
     int length;
@@ -45,6 +47,8 @@ internal sealed class CodexTail
                 state = Session.Unknown;
                 turn = "";
                 activity = "";
+                pendingAsyncQuestionCallId = "";
+                pendingAsyncQuestionCount = 0;
                 time = length = 0;
                 offset = Math.Max(0, end - 1024 * 1024);
                 skip = offset != 0;
@@ -59,7 +63,11 @@ internal sealed class CodexTail
             }
             modified = info.LastWriteTimeUtc.Ticks;
         }
-        return new("Codex", key, title, state, time, turn, Activity: state is Session.Running or Session.Waiting ? activity : "",
+        int activeQuestions = state is Session.Running or Session.Waiting ? pendingAsyncQuestionCount : 0;
+        string displayActivity = state is Session.Running or Session.Waiting
+            ? (activity.Length > 0 ? activity : (activeQuestions > 0 ? "等待你的确认" : ""))
+            : "";
+        return new("Codex", key, title, state, time, turn, Questions: activeQuestions, Activity: displayActivity,
             Model: SessionLauncher.FormatModelDisplay(model));
     }
 
@@ -101,6 +109,12 @@ internal sealed class CodexTail
             (line.IndexOf("\"function_call\""u8) >= 0 || line.IndexOf("\"custom_tool_call\""u8) >= 0))
         {
             ParseToolActivity(line);
+            return;
+        }
+        if (line.IndexOf("send_user_message_question_reply"u8) >= 0)
+        {
+            pendingAsyncQuestionCallId = "";
+            pendingAsyncQuestionCount = 0;
             return;
         }
         if (line.IndexOf("\"event_msg\""u8) < 0) return;
@@ -150,7 +164,11 @@ internal sealed class CodexTail
             time = at;
             turn = id ?? at.ToString();
             if (next is Session.Complete or Session.Stopped or Session.Failed)
+            {
                 activity = "";
+                pendingAsyncQuestionCallId = "";
+                pendingAsyncQuestionCount = 0;
+            }
             else if (next == Session.Waiting)
                 activity = line.IndexOf("\"request_user_input\""u8) >= 0 ? "等待你的确认" : "等待执行审批";
         }
@@ -169,12 +187,43 @@ internal sealed class CodexTail
             string? pt = ptEl.GetString();
             if (pt is not ("function_call" or "custom_tool_call")) return;
             string? name = p.TryGetProperty("name", out var nEl) && nEl.ValueKind == JsonValueKind.String ? nEl.GetString() : "";
+            if (string.Equals(name, "request_user_input_async", StringComparison.OrdinalIgnoreCase))
+            {
+                string? cid = p.TryGetProperty("call_id", out var cidEl) && cidEl.ValueKind == JsonValueKind.String ? cidEl.GetString() : "";
+                pendingAsyncQuestionCallId = cid ?? "";
+                int qCount = 1;
+                if (p.TryGetProperty("arguments", out var qaEl))
+                {
+                    try
+                    {
+                        if (qaEl.ValueKind == JsonValueKind.String)
+                        {
+                            using var qDoc = JsonDocument.Parse(qaEl.GetString() ?? "{}");
+                            if (qDoc.RootElement.TryGetProperty("questions", out var qArr) && qArr.ValueKind == JsonValueKind.Array && qArr.GetArrayLength() > 0)
+                                qCount = qArr.GetArrayLength();
+                        }
+                        else if (qaEl.ValueKind == JsonValueKind.Object && qaEl.TryGetProperty("questions", out var qArr) && qArr.ValueKind == JsonValueKind.Array && qArr.GetArrayLength() > 0)
+                        {
+                            qCount = qArr.GetArrayLength();
+                        }
+                    }
+                    catch { }
+                }
+                pendingAsyncQuestionCount = qCount;
+            }
             string detail = p.TryGetProperty("arguments", out var argsEl)
                 ? SessionActivityReader.ExtractToolDetail(name, argsEl)
                 : p.TryGetProperty("input", out var inpEl) ? SessionActivityReader.ExtractToolDetail(name, inpEl) : "";
             string summary = SessionActivityReader.FormatToolSummary(name, detail);
             if (!string.IsNullOrWhiteSpace(summary)) activity = summary;
         }
-        catch { }
+        catch
+        {
+            if (line.IndexOf("\"request_user_input_async\""u8) >= 0)
+            {
+                pendingAsyncQuestionCount = Math.Max(1, pendingAsyncQuestionCount);
+                activity = "等待你的确认";
+            }
+        }
     }
 }

@@ -1,7 +1,7 @@
 name: mobile_hub
 description: "MobileHub - DeskHub 移动端多功能互联伴侣"
 publish_to: 'none'
-version: 2.0.0+20000
+version: 2.0.1+20001
 
 environment:
   sdk: ^3.8.1

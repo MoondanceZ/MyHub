@@ -88,7 +88,7 @@ internal static class SessionActivityReader
             "read_file" or "view_file" or "read" => "读取文件",
             "grep_search" or "find_by_name" or "search" or "glob" or "grep" or "list_dir" => "检索代码",
             "search_web" or "read_url_content" => "联网检索",
-            "ask_question" or "ask_user_question" or "request_user_input" => "等待确认",
+            "ask_question" or "ask_user_question" or "request_user_input" or "request_user_input_async" => "等待确认",
             "update_steps" or "todo_write" => "更新进度",
             "invoke_subagent" or "subagent" => "调度子代理",
             "automation_run" => "定时巡检触发",
@@ -107,7 +107,7 @@ internal static class SessionActivityReader
         {
             "execute" or "run_command" or "shell" or "shell_command" or "exec_command" or "bash" or "terminal" or "pwsh" or "powershell" => "command",
             "edit_file" or "write_file" or "apply_patch" or "replace_file_content" or "multi_replace_file_content" or "write_to_file" or "edit" or "write" => "edit",
-            "ask_question" or "ask_user_question" or "request_user_input" => "question",
+            "ask_question" or "ask_user_question" or "request_user_input" or "request_user_input_async" => "question",
             _ => "tool"
         };
     }
@@ -159,7 +159,10 @@ internal static class SessionActivityReader
         }
         if (args.TryGetProperty("questions", out var qs) && qs.ValueKind == JsonValueKind.Array && qs.GetArrayLength() > 0)
         {
-            if (TryGetString(qs[0], "question", out var qText) && !string.IsNullOrWhiteSpace(qText))
+            var first = qs[0];
+            if ((TryGetString(first, "question", out var qText) && !string.IsNullOrWhiteSpace(qText)) ||
+                (TryGetString(first, "title", out qText) && !string.IsNullOrWhiteSpace(qText)) ||
+                (TryGetString(first, "prompt", out qText) && !string.IsNullOrWhiteSpace(qText)))
                 return SanitizeOneLine(qText, 160);
         }
         return "";
@@ -1473,8 +1476,22 @@ internal static class SessionActivityReader
                                 if (!isAssistant && !isUser) continue;
                                 string msgKind = isUser ? "user" : "message";
                                 if (!MatchesFilter(msgKind, filter)) break;
-                                string text = ExtractMessageBodyText(body, 4000);
+                                string text = ExtractMessageBodyText(body, 12000);
                                 if (string.IsNullOrWhiteSpace(text)) continue;
+                                if (isUser && TryParseCodexAsyncQuestionReply(text, out var orcaAsyncCallId, out var orcaAsyncItems, out _))
+                                {
+                                    if (MatchesFilter("question", filter) && orcaAsyncItems.Count > 0)
+                                    {
+                                        var replyPrompt = BuildPromptFromCodexAsyncReply(
+                                            !string.IsNullOrWhiteSpace(orcaAsyncCallId) ? $"codex-asyncq-{orcaAsyncCallId}" : $"orca-asyncq-{rIdx}",
+                                            orcaAsyncItems,
+                                            out var fbDet,
+                                            out var fbOut);
+                                        items.Add(new SessionActivityEntry("question", "已确认", fbDet, fbOut, "done", ts, replyPrompt));
+                                    }
+                                    continue;
+                                }
+                                if (text.Length > 4000) text = SanitizeMultiline(text, 4000);
                                 string entryTitle = isUser ? "我" : "AI 回复";
                                 if (isAssistant)
                                 {
@@ -1850,6 +1867,157 @@ internal static class SessionActivityReader
 
     static readonly Regex AntigravityAnswerLineRegex =
         new(@"^\s*A(\d+)\s*:\s*(.+?)\s*$", RegexOptions.Compiled | RegexOptions.Multiline);
+    static readonly Regex CodexAsyncQuestionReplyRegex =
+        new(@"<send_user_message_question_reply\b[^>]*>([\s\S]*?)</send_user_message_question_reply>", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    internal sealed record CodexAsyncQuestionReplyItem(int QuestionIndex, string Question, string Answer);
+
+    static bool IsCodexAsyncAcceptedOutput(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return false;
+        string t = raw.Trim();
+        if (!t.StartsWith('{') || !t.EndsWith('}') || t.Length > 80) return false;
+        try
+        {
+            using var doc = JsonDocument.Parse(t);
+            if (doc.RootElement.ValueKind != JsonValueKind.Object) return false;
+            int propCount = 0;
+            bool accepted = false;
+            foreach (var p in doc.RootElement.EnumerateObject())
+            {
+                propCount++;
+                if (p.Name == "accepted" && p.Value.ValueKind == JsonValueKind.True)
+                    accepted = true;
+            }
+            return accepted && propCount == 1;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    static bool TryParseCodexQuestionItemId(string? questionItemId, out string callId, out int questionIndex)
+    {
+        callId = "";
+        questionIndex = -1;
+        if (string.IsNullOrWhiteSpace(questionItemId)) return false;
+        string trimmed = questionItemId.Trim();
+        if (!trimmed.StartsWith('[')) return false;
+        try
+        {
+            using var doc = JsonDocument.Parse(trimmed);
+            if (doc.RootElement.ValueKind != JsonValueKind.Array || doc.RootElement.GetArrayLength() < 3)
+                return false;
+            var arr = doc.RootElement;
+            if (arr[1].ValueKind == JsonValueKind.String)
+                callId = (arr[1].GetString() ?? "").Trim();
+            if (arr[2].ValueKind == JsonValueKind.Number && arr[2].TryGetInt32(out int idx) && idx >= 0)
+                questionIndex = idx;
+            return !string.IsNullOrWhiteSpace(callId) || questionIndex >= 0;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    internal static bool TryParseCodexAsyncQuestionReply(
+        string? raw,
+        out string? callId,
+        out List<CodexAsyncQuestionReplyItem> items,
+        out string rawJsonArray)
+    {
+        callId = null;
+        items = [];
+        rawJsonArray = "";
+        if (string.IsNullOrWhiteSpace(raw) ||
+            !raw.Contains("<send_user_message_question_reply", StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        var match = CodexAsyncQuestionReplyRegex.Match(raw);
+        if (!match.Success) return false;
+        string inner = match.Groups[1].Value.Trim();
+        rawJsonArray = inner;
+        if (!inner.StartsWith('[')) return true;
+        try
+        {
+            using var doc = JsonDocument.Parse(inner);
+            if (doc.RootElement.ValueKind != JsonValueKind.Array) return true;
+            int seq = 0;
+            foreach (var el in doc.RootElement.EnumerateArray())
+            {
+                if (el.ValueKind != JsonValueKind.Object) continue;
+                int qIdx = seq;
+                if (TryGetString(el, "questionItemId", out var qItemId) &&
+                    TryParseCodexQuestionItemId(qItemId, out var parsedCallId, out var parsedIdx))
+                {
+                    if (string.IsNullOrWhiteSpace(callId) && !string.IsNullOrWhiteSpace(parsedCallId))
+                        callId = parsedCallId;
+                    if (parsedIdx >= 0) qIdx = parsedIdx;
+                }
+                TryGetString(el, "question", out var question);
+                TryGetString(el, "answer", out var answer);
+                string cleanQ = SanitizeMultiline(question ?? "", 500);
+                string cleanA = SanitizeMultiline(answer ?? "", 500);
+                if (cleanQ.Length > 0 || cleanA.Length > 0)
+                    items.Add(new CodexAsyncQuestionReplyItem(qIdx, cleanQ, cleanA));
+                seq++;
+            }
+        }
+        catch { }
+        return true;
+    }
+
+    static SessionInteractivePrompt BuildPromptFromCodexAsyncReply(
+        string itemId,
+        List<CodexAsyncQuestionReplyItem> replyItems,
+        out string fallbackDetail,
+        out string fallbackOutput)
+    {
+        var questions = new List<SessionPromptQuestion>(replyItems.Count);
+        for (int idx = 0; idx < replyItems.Count; idx++)
+        {
+            var r = replyItems[idx];
+            string qText = r.Question.Length > 0 ? r.Question : $"问题 {idx + 1}";
+            string header = SanitizeOneLine(qText, 120);
+            questions.Add(new SessionPromptQuestion(
+                $"q{r.QuestionIndex + 1}",
+                header,
+                qText,
+                false,
+                true,
+                true,
+                [],
+                [],
+                r.Answer));
+        }
+        if (questions.Count == 0)
+            questions.Add(new SessionPromptQuestion("q1", "已提交回答", "已提交回答", false, true, true, [], []));
+        fallbackDetail = questions[0].Question;
+        fallbackOutput = string.Join("\n", replyItems.Select((r, i) =>
+            string.IsNullOrWhiteSpace(r.Answer) ? "" : $"{i + 1}. {r.Answer}").Where(s => s.Length > 0));
+        return new SessionInteractivePrompt("question", itemId, 1, true, fallbackDetail, "", [.. questions]);
+    }
+
+    static string FormatCodexAsyncReplyPlainText(List<CodexAsyncQuestionReplyItem> items)
+    {
+        if (items.Count == 0) return "";
+        if (items.Count == 1)
+        {
+            var r = items[0];
+            return string.IsNullOrWhiteSpace(r.Question) ? r.Answer : $"{r.Question}\n回答：{r.Answer}";
+        }
+        var lines = new List<string>(items.Count);
+        for (int i = 0; i < items.Count; i++)
+        {
+            var r = items[i];
+            if (string.IsNullOrWhiteSpace(r.Answer)) continue;
+            string head = SanitizeOneLine(r.Question, 36);
+            lines.Add(head.Length > 0 ? $"{i + 1}. {head}：{r.Answer}" : $"{i + 1}. {r.Answer}");
+        }
+        return string.Join("\n", lines);
+    }
 
     static SessionPromptOption[] ParseFlexibleOptionsArray(JsonElement arr)
     {
@@ -1973,13 +2141,13 @@ internal static class SessionActivityReader
 
     static SessionPromptQuestion[] ApplyRawAnswersToQuestions(List<SessionPromptQuestion> questions, string? rawAnswerText)
     {
-        if (questions.Count == 0 || string.IsNullOrWhiteSpace(rawAnswerText))
+        if (questions.Count == 0 || string.IsNullOrWhiteSpace(rawAnswerText) || IsCodexAsyncAcceptedOutput(rawAnswerText))
             return [.. questions];
 
         var result = questions.ToArray();
         string trimmed = rawAnswerText.Trim();
 
-        // 1. JSON tool output formats (Codex request_user_input, WorkBuddy, DeepSeek)
+        // 1. JSON tool output formats (Codex request_user_input / request_user_input_async, WorkBuddy, DeepSeek)
         if (trimmed.StartsWith('{') || trimmed.StartsWith('['))
         {
             try
@@ -2012,10 +2180,24 @@ internal static class SessionActivityReader
                     {
                         if (item.ValueKind == JsonValueKind.Object)
                         {
-                            TryGetString(item, "questionId", out var qid);
-                            int targetIdx = !string.IsNullOrWhiteSpace(qid)
-                                ? Array.FindIndex(result, q => string.Equals(q.Id, qid, StringComparison.Ordinal))
-                                : idx;
+                            int targetIdx = -1;
+                            if (TryGetString(item, "questionItemId", out var qItemId) &&
+                                TryParseCodexQuestionItemId(qItemId, out _, out int parsedIdx) &&
+                                parsedIdx >= 0 && parsedIdx < result.Length)
+                            {
+                                targetIdx = parsedIdx;
+                            }
+                            if (targetIdx < 0 && TryGetString(item, "questionId", out var qid) && !string.IsNullOrWhiteSpace(qid))
+                            {
+                                targetIdx = Array.FindIndex(result, q => string.Equals(q.Id, qid, StringComparison.Ordinal));
+                            }
+                            if (targetIdx < 0 && TryGetString(item, "question", out var qTitle) && !string.IsNullOrWhiteSpace(qTitle))
+                            {
+                                string cleanTitle = SanitizeMultiline(qTitle, 500);
+                                targetIdx = Array.FindIndex(result, q => string.Equals(q.Question, cleanTitle, StringComparison.Ordinal));
+                            }
+                            if (targetIdx < 0) targetIdx = idx;
+
                             if (targetIdx >= 0 && targetIdx < result.Length)
                             {
                                 matchedAny = true;
@@ -2297,9 +2479,12 @@ internal static class SessionActivityReader
             bool fileTrimmed = fileLen > tailBytes;
             var lines = ReadTailLines(rolloutPath, tailBytes);
             var outputsByCall = new Dictionary<string, string>(StringComparer.Ordinal);
+            var asyncQuestionCalls = new Dictionary<string, int>(StringComparer.Ordinal);
+            var asyncRepliesByCall = new Dictionary<string, (int LineIdx, string RawJson, List<CodexAsyncQuestionReplyItem> Items)>(StringComparer.Ordinal);
             int latestActivityLine = -1;
+            int latestTurnEndLine = -1;
 
-            // Pass 1: map call_id -> output snippet, track latest post-approval progression, and collect file diffs chronologically
+            // Pass 1: map call_id -> output snippet, link request_user_input_async replies, track turn boundaries, and collect file diffs chronologically
             for (int i = 0; i < lines.Count; i++)
             {
                 var line = lines[i];
@@ -2316,11 +2501,17 @@ internal static class SessionActivityReader
                     {
                         string output = p.TryGetProperty("output", out var oEl) ? ExtractTextValue(oEl, 1200) : "";
                         if (!string.IsNullOrWhiteSpace(output)) outputsByCall[cid] = output;
-                        latestActivityLine = i;
+                        if (!(asyncQuestionCalls.ContainsKey(cid) && IsCodexAsyncAcceptedOutput(output)))
+                            latestActivityLine = i;
                     }
                     else if (pt is "function_call" or "custom_tool_call")
                     {
                         TryGetString(p, "name", out var name);
+                        if (string.Equals(name, "request_user_input_async", StringComparison.OrdinalIgnoreCase) &&
+                            TryGetString(p, "call_id", out var asyncCid) && !string.IsNullOrWhiteSpace(asyncCid))
+                        {
+                            asyncQuestionCalls[asyncCid] = i;
+                        }
                         if (ClassifyToolKind(name) == "edit")
                         {
                             if (p.TryGetProperty("arguments", out var argsEl)) diffAcc.CollectFromToolCall(name, argsEl);
@@ -2331,17 +2522,32 @@ internal static class SessionActivityReader
                     }
                     else if (pt == "message" && TryGetString(p, "role", out var role) && role is "assistant" or "user")
                     {
+                        if (role == "user" && p.TryGetProperty("content", out var cEl))
+                        {
+                            string rawUser = ExtractTextValue(cEl, 12000);
+                            if (TryParseCodexAsyncQuestionReply(rawUser, out var replyCallId, out var replyItems, out var replyJson))
+                            {
+                                if (!string.IsNullOrWhiteSpace(replyCallId))
+                                    asyncRepliesByCall[replyCallId] = (i, replyJson, replyItems);
+                                continue;
+                            }
+                        }
                         latestActivityLine = i;
                     }
                     else if (envType == "event_msg" &&
                              pt is "task_complete" or "turn_aborted" or "task_aborted" or "task_failed" or "item_completed" or "exec_command_begin" or "patch_apply_begin" or "user_message")
                     {
+                        if (pt is "task_complete" or "turn_aborted" or "task_aborted" or "task_failed")
+                            latestTurnEndLine = i;
                         latestActivityLine = i;
                     }
                 }
                 catch { }
             }
             outFiles.AddRange(diffAcc.Build());
+
+            var emittedAsyncCallIds = new HashSet<string>(StringComparer.Ordinal);
+            var deferredAsyncFallbacks = new List<(string CallId, long Ts, int InsertIndex, List<CodexAsyncQuestionReplyItem> Items)>();
 
             // Pass 2: walk newest -> oldest
             for (int i = lines.Count - 1; i >= 0 && items.Count < limit; i--)
@@ -2375,11 +2581,23 @@ internal static class SessionActivityReader
 
                             if (itemKind == "question")
                             {
-                                bool resolved = !string.IsNullOrWhiteSpace(outText) || latestActivityLine > i;
-                                string itemId = !string.IsNullOrWhiteSpace(cid) ? $"codex-q-{cid}" : $"codex-q-{i}";
-                                var prompt = TryParseToolQuestionPrompt(itemId, argsOrInput, resolved, outText, out var fbDetail, out var fbOutput);
+                                bool isAsyncQ = string.Equals(name, "request_user_input_async", StringComparison.OrdinalIgnoreCase);
+                                bool hasAsyncReply = isAsyncQ && !string.IsNullOrWhiteSpace(cid) &&
+                                    asyncRepliesByCall.TryGetValue(cid, out var asyncReply);
+                                bool resolved = isAsyncQ
+                                    ? (hasAsyncReply || latestTurnEndLine > i)
+                                    : (!string.IsNullOrWhiteSpace(outText) || latestActivityLine > i);
+                                string? answerSource = isAsyncQ
+                                    ? (hasAsyncReply ? asyncRepliesByCall[cid!].RawJson : null)
+                                    : outText;
+                                string itemId = isAsyncQ
+                                    ? (!string.IsNullOrWhiteSpace(cid) ? $"codex-asyncq-{cid}" : $"codex-asyncq-{i}")
+                                    : (!string.IsNullOrWhiteSpace(cid) ? $"codex-q-{cid}" : $"codex-q-{i}");
+                                var prompt = TryParseToolQuestionPrompt(itemId, argsOrInput, resolved, answerSource, out var fbDetail, out var fbOutput);
                                 if (prompt != null)
                                 {
+                                    if (isAsyncQ && !string.IsNullOrWhiteSpace(cid))
+                                        emittedAsyncCallIds.Add(cid);
                                     items.Add(new SessionActivityEntry(
                                         "question",
                                         resolved ? "已确认" : "待确认",
@@ -2408,19 +2626,37 @@ internal static class SessionActivityReader
                         else if (pt == "message" && TryGetString(p, "role", out var role) && role is "assistant" or "user")
                         {
                             string msgKind = role == "user" ? "user" : "message";
-                            if (!MatchesFilter(msgKind, filter)) continue;
-                            string text = p.TryGetProperty("content", out var cEl) ? ExtractTextValue(cEl, 4000) : "";
-                            string entryTitle = role == "user" ? "我" : "AI 回复";
                             if (role == "user")
                             {
-                                text = CleanCodexUserPrompt(text);
+                                string rawText = p.TryGetProperty("content", out var cEl) ? ExtractTextValue(cEl, 12000) : "";
+                                if (TryParseCodexAsyncQuestionReply(rawText, out var rCallId, out var rItems, out _))
+                                {
+                                    if (!MatchesFilter("question", filter) || rItems.Count == 0) continue;
+                                    if (!string.IsNullOrWhiteSpace(rCallId) && asyncQuestionCalls.ContainsKey(rCallId))
+                                    {
+                                        deferredAsyncFallbacks.Add((rCallId, ts, items.Count, rItems));
+                                    }
+                                    else
+                                    {
+                                        string fbId = !string.IsNullOrWhiteSpace(rCallId) ? $"codex-asyncq-{rCallId}" : $"codex-asyncq-reply-{i}";
+                                        var replyPrompt = BuildPromptFromCodexAsyncReply(fbId, rItems, out var fbDet, out var fbOut);
+                                        items.Add(new SessionActivityEntry("question", "已确认", fbDet, fbOut, "done", ts, replyPrompt));
+                                    }
+                                    continue;
+                                }
+                                if (!MatchesFilter(msgKind, filter)) continue;
+                                string text = CleanCodexUserPrompt(rawText.Length > 4000 ? SanitizeMultiline(rawText, 4000) : rawText);
+                                if (!string.IsNullOrWhiteSpace(text))
+                                    items.Add(new SessionActivityEntry(msgKind, "我", text, "", "done", ts));
                             }
                             else
                             {
-                                (entryTitle, text) = FormatCodexAssistantMessage(text);
+                                if (!MatchesFilter(msgKind, filter)) continue;
+                                string text = p.TryGetProperty("content", out var cEl) ? ExtractTextValue(cEl, 4000) : "";
+                                (string entryTitle, text) = FormatCodexAssistantMessage(text);
+                                if (!string.IsNullOrWhiteSpace(text))
+                                    items.Add(new SessionActivityEntry(msgKind, entryTitle, text, "", "done", ts));
                             }
-                            if (!string.IsNullOrWhiteSpace(text))
-                                items.Add(new SessionActivityEntry(msgKind, entryTitle, text, "", "done", ts));
                         }
                     }
                     else if (envType == "event_msg" && pt is "exec_approval_request" or "apply_patch_approval_request")
@@ -2479,6 +2715,21 @@ internal static class SessionActivityReader
                     }
                 }
                 catch { }
+            }
+
+            // If any <send_user_message_question_reply> had its matching call_id truncated by limit, synthesize its resolved card at its original position.
+            if (deferredAsyncFallbacks.Count > 0)
+            {
+                int inserted = 0;
+                foreach (var (fbCallId, fbTs, fbInsertIdx, fbItems) in deferredAsyncFallbacks)
+                {
+                    if (emittedAsyncCallIds.Contains(fbCallId)) continue;
+                    var replyPrompt = BuildPromptFromCodexAsyncReply($"codex-asyncq-{fbCallId}", fbItems, out var fbDet, out var fbOut);
+                    int pos = Math.Clamp(fbInsertIdx + inserted, 0, items.Count);
+                    items.Insert(pos, new SessionActivityEntry("question", "已确认", fbDet, fbOut, "done", fbTs, replyPrompt));
+                    inserted++;
+                }
+                if (items.Count > limit) items.RemoveRange(limit, items.Count - limit);
             }
 
             hasMore = items.Count >= limit || fileTrimmed;
@@ -3510,6 +3761,8 @@ internal static class SessionActivityReader
     {
         if (string.IsNullOrWhiteSpace(raw)) return "";
         string trimmed = raw.Trim();
+        if (TryParseCodexAsyncQuestionReply(trimmed, out _, out var asyncReplyItems, out _))
+            return FormatCodexAsyncReplyPlainText(asyncReplyItems);
         if (trimmed.StartsWith("<environment_context>", StringComparison.Ordinal) ||
             trimmed.StartsWith("<permissions ", StringComparison.Ordinal) ||
             trimmed.StartsWith("<INSTRUCTIONS>", StringComparison.Ordinal) ||
@@ -3551,6 +3804,9 @@ internal static class SessionActivityReader
         return string.Join("\n", parts);
     }
 
+    static string? _cachedCodexDesktopExe;
+    static long _cachedCodexDesktopExeTicks;
+
     internal static async Task<(bool Ok, string Message)> SendCodexReplyAsync(string threadId, string text, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(threadId))
@@ -3558,8 +3814,9 @@ internal static class SessionActivityReader
         string cleanText = (text ?? "").Trim();
         if (cleanText.Length == 0)
             return (false, "请输入回复内容");
-        if (cleanText.Length > 2000)
-            cleanText = cleanText[..2000];
+        if (cleanText.Length > 4000)
+            cleanText = cleanText[..4000];
+        bool isAsyncQuestionReply = cleanText.StartsWith("<send_user_message_question_reply>", StringComparison.OrdinalIgnoreCase);
 
         string? codexCli = ResolveCodexCliPath();
         if (codexCli == null)
@@ -3612,7 +3869,7 @@ internal static class SessionActivityReader
             string stdout = (await outTask).Trim();
             string stderr = (await errTask).Trim();
             if (proc.ExitCode == 0)
-                return (true, "已排队发送到 Codex 会话");
+                return (true, isAsyncQuestionReply ? "已发送回答到 Codex 会话" : "已排队发送到 Codex 会话");
 
             string errMsg = SanitizeOneLine(string.IsNullOrEmpty(stderr) ? stdout : stderr, 140);
             return (false, string.IsNullOrEmpty(errMsg) ? $"发送失败（退出码 {proc.ExitCode}）" : errMsg);
@@ -3623,23 +3880,75 @@ internal static class SessionActivityReader
         }
     }
 
+    static string? TryResolveCodexDesktopExe()
+    {
+        long now = Environment.TickCount64;
+        if (!string.IsNullOrWhiteSpace(_cachedCodexDesktopExe) &&
+            now - _cachedCodexDesktopExeTicks < 5 * 60 * 1000 &&
+            File.Exists(_cachedCodexDesktopExe))
+        {
+            return _cachedCodexDesktopExe;
+        }
+        try
+        {
+            var psi = new ProcessStartInfo
+            {
+                FileName = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), @"WindowsPowerShell\v1.0\powershell.exe"),
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardOutput = true,
+                StandardOutputEncoding = Encoding.UTF8
+            };
+            psi.ArgumentList.Add("-NoLogo");
+            psi.ArgumentList.Add("-NoProfile");
+            psi.ArgumentList.Add("-NonInteractive");
+            psi.ArgumentList.Add("-Command");
+            psi.ArgumentList.Add("(Get-AppxPackage -Name OpenAI.Codex).InstallLocation");
+            using var proc = Process.Start(psi);
+            if (proc != null)
+            {
+                string loc = proc.StandardOutput.ReadToEnd().Trim();
+                proc.WaitForExit(4000);
+                if (!string.IsNullOrWhiteSpace(loc))
+                {
+                    string exe = Path.Combine(loc, "app", "resources", "codex.exe");
+                    if (File.Exists(exe))
+                    {
+                        _cachedCodexDesktopExe = exe;
+                        _cachedCodexDesktopExeTicks = now;
+                        return exe;
+                    }
+                }
+            }
+        }
+        catch { }
+        return null;
+    }
+
     internal static string? ResolveCodexCliPath()
     {
+        string? cmdFallback = null;
         string pathEnv = Environment.GetEnvironmentVariable("PATH") ?? "";
         foreach (var rawDir in pathEnv.Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
             string dir = rawDir.Trim('"');
-            foreach (var name in new[] { "codex.exe", "codex.cmd" })
-            {
-                string candidate = Path.Combine(dir, name);
-                if (File.Exists(candidate)) return candidate;
-            }
+            string exeCand = Path.Combine(dir, "codex.exe");
+            if (File.Exists(exeCand)) return exeCand;
+            string cmdCand = Path.Combine(dir, "codex.cmd");
+            if (cmdFallback == null && File.Exists(cmdCand)) cmdFallback = cmdCand;
         }
         string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
         string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+        string homeExe = Path.Combine(home, ".codex", "bin", "codex.exe");
+        if (File.Exists(homeExe)) return homeExe;
+
+        // Prefer native Codex Desktop codex.exe over codex.cmd wrapper so ArgumentList preserves <tags>/quotes cleanly.
+        string? desktopExe = TryResolveCodexDesktopExe();
+        if (!string.IsNullOrWhiteSpace(desktopExe)) return desktopExe;
+
+        if (cmdFallback != null) return cmdFallback;
         string[] fallbacks =
         [
-            Path.Combine(home, ".codex", "bin", "codex.exe"),
             Path.Combine(home, ".codex", "bin", "codex.cmd"),
             Path.Combine(appData, "npm", "codex.cmd")
         ];

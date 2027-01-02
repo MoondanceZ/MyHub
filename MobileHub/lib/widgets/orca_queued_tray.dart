@@ -7,6 +7,7 @@ import '../models/hub_models.dart';
 import '../services/native_bridge.dart';
 import '../theme/app_theme.dart';
 import 'app_toast.dart';
+import 'keyboard_inset_spacer.dart';
 
 /// Orca-style collapsible queued follow-up messages tray docked directly above the composer.
 /// Matches Orca's mobile queued card UI (`已排队 · N`, `全部发送`, `∨`, compact `你` + 1-line preview,
@@ -906,73 +907,67 @@ class _EditQueuedMessageSheetState extends State<_EditQueuedMessageSheet> {
   @override
   Widget build(BuildContext context) {
     final c = context.hubColors;
-    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
-    return Padding(
-      padding: EdgeInsets.only(bottom: bottomInset),
-      child: Container(
-        margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: c.border),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    return Container(
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: c.border),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  Text(
-                    '编辑排队消息',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.text),
-                  ),
-                  const Spacer(),
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    child: Text('取消', style: TextStyle(color: c.dim)),
-                  ),
-                  FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: c.blue,
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-                      minimumSize: const Size(0, 34),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
-                    ),
-                    onPressed: () {
-                      final v = _ctrl.text.trim();
-                      if (v.isNotEmpty) Navigator.of(context).pop(v);
-                    },
-                    child: const Text('保存', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-                  ),
-                ],
+              Text(
+                '编辑排队消息',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: c.text),
               ),
-              const SizedBox(height: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: c.surfaceSoft,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: c.border),
+              const Spacer(),
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: Text('取消', style: TextStyle(color: c.dim)),
+              ),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: c.blue,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                  minimumSize: const Size(0, 34),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(9)),
                 ),
-                child: TextField(
-                  controller: _ctrl,
-                  autofocus: true,
-                  minLines: 2,
-                  maxLines: 6,
-                  style: TextStyle(fontSize: 13.5, height: 1.4, color: c.text),
-                  decoration: const InputDecoration(
-                    border: InputBorder.none,
-                    isDense: true,
-                    hintText: '输入修改后的内容…',
-                  ),
-                ),
+                onPressed: () {
+                  final v = _ctrl.text.trim();
+                  if (v.isNotEmpty) Navigator.of(context).pop(v);
+                },
+                child: const Text('保存', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
               ),
             ],
           ),
-        ),
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: c.surfaceSoft,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: c.border),
+            ),
+            child: TextField(
+              controller: _ctrl,
+              autofocus: true,
+              minLines: 2,
+              maxLines: 6,
+              style: TextStyle(fontSize: 13.5, height: 1.4, color: c.text),
+              decoration: const InputDecoration(
+                border: InputBorder.none,
+                isDense: true,
+                hintText: '输入修改后的内容…',
+              ),
+            ),
+          ),
+          const KeyboardInsetSpacer(),
+        ],
       ),
     );
   }

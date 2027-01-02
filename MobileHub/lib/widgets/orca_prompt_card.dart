@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -33,10 +36,21 @@ String formatInteractivePromptReply(
 
   if (questions.length == 1) {
     final q = questions.first;
+    final ids = selectedIdsByQid[q.id] ?? const <String>{};
+    final other = (otherTextByQid[q.id] ?? '').trim();
+    if (prompt.isApproval) {
+      final presetLabels = <String>[
+        for (final o in q.options)
+          if (ids.contains(o.id) && o.label.isNotEmpty) o.label,
+      ];
+      final chosen = presetLabels.join('、');
+      if (chosen.isNotEmpty && other.isNotEmpty) return '$chosen：$other';
+      if (chosen.isNotEmpty) return chosen;
+      return other;
+    }
     final ans = answerFor(q);
     if (ans.isEmpty) return '';
-    if (prompt.isApproval) return ans;
-    final hasPreset = (selectedIdsByQid[q.id] ?? const <String>{}).isNotEmpty;
+    final hasPreset = ids.isNotEmpty;
     return hasPreset ? '选择：$ans' : ans;
   }
 
@@ -52,6 +66,40 @@ String formatInteractivePromptReply(
   return lines.join('\n');
 }
 
+/// Formats answers for Codex's native `request_user_input_async` tool using the
+/// exact `<send_user_message_question_reply>` JSON payload Codex Desktop emits.
+String formatCodexAsyncQuestionReply(
+  AiInteractivePrompt prompt,
+  Map<String, Set<String>> selectedIdsByQid,
+  Map<String, String> otherTextByQid,
+) {
+  const prefix = 'codex-asyncq-';
+  if (!prompt.itemId.startsWith(prefix)) return '';
+  final callId = prompt.itemId.substring(prefix.length).trim();
+  if (callId.isEmpty) return '';
+
+  final entries = <Map<String, String>>[];
+  for (var i = 0; i < prompt.questions.length; i++) {
+    final q = prompt.questions[i];
+    final ids = selectedIdsByQid[q.id] ?? const <String>{};
+    final parts = <String>[
+      for (final o in q.options)
+        if (ids.contains(o.id) && o.label.isNotEmpty) o.label,
+    ];
+    final other = (otherTextByQid[q.id] ?? '').trim();
+    if (other.isNotEmpty) parts.add(other);
+    final answer = parts.join('、');
+    if (answer.isEmpty) continue;
+    entries.add({
+      'questionItemId': jsonEncode(['request_user_input_async', callId, i]),
+      'question': q.question,
+      'answer': answer,
+    });
+  }
+  if (entries.isEmpty) return '';
+  return '<send_user_message_question_reply>\n${jsonEncode(entries)}\n</send_user_message_question_reply>';
+}
+
 /// Orca-style docked interactive confirmation card pinned above the composer
 /// when a session has an active pending `question` or `approval`.
 class OrcaInteractivePromptDock extends StatefulWidget {
@@ -63,6 +111,12 @@ class OrcaInteractivePromptDock extends StatefulWidget {
     required this.onSendSelection,
     required this.onOpenRemoteDesktop,
     this.source = 'Orca',
+    this.maxHeight,
+    this.forceCollapsed = false,
+    this.compactChrome = false,
+    this.onInputFocusChanged,
+    this.onRequestExpand,
+    this.onSendStructuredSelection,
   });
 
   final AiInteractivePrompt prompt;
@@ -71,6 +125,12 @@ class OrcaInteractivePromptDock extends StatefulWidget {
   final ValueChanged<String> onSendSelection;
   final VoidCallback onOpenRemoteDesktop;
   final String source;
+  final double? maxHeight;
+  final bool forceCollapsed;
+  final bool compactChrome;
+  final ValueChanged<bool>? onInputFocusChanged;
+  final VoidCallback? onRequestExpand;
+  final void Function(String wirePayload, String displaySummary)? onSendStructuredSelection;
 
   @override
   State<OrcaInteractivePromptDock> createState() => _OrcaInteractivePromptDockState();
@@ -79,14 +139,23 @@ class OrcaInteractivePromptDock extends StatefulWidget {
 class _OrcaInteractivePromptDockState extends State<OrcaInteractivePromptDock> {
   bool _collapsed = false;
   int _currentIdx = 0;
+  bool _anyInputFocused = false;
+  final ScrollController _bodyScrollCtrl = ScrollController();
   final Map<String, Set<String>> _selectedByQid = {};
   final Map<String, bool> _otherActiveByQid = {};
   final Map<String, TextEditingController> _otherCtrls = {};
+  final Map<String, FocusNode> _otherFocusNodes = {};
+  final Map<String, GlobalKey> _otherFieldKeys = {};
+
+  bool get _isCodexAsync =>
+      widget.source == 'Codex' && widget.prompt.itemId.startsWith('codex-asyncq-');
 
   @override
   void initState() {
     super.initState();
     _syncControllers();
+    NativeBridge.imeAnimating.addListener(_onImeMetricsChanged);
+    NativeBridge.imeBottomPx.addListener(_onImeMetricsChanged);
   }
 
   @override
@@ -97,28 +166,110 @@ class _OrcaInteractivePromptDockState extends State<OrcaInteractivePromptDock> {
         oldWidget.prompt.questions.length != widget.prompt.questions.length) {
       _selectedByQid.clear();
       _otherActiveByQid.clear();
-      for (final ctrl in _otherCtrls.values) {
-        ctrl.dispose();
-      }
-      _otherCtrls.clear();
+      _disposeControllers();
       _currentIdx = 0;
       _collapsed = false;
+      _setAnyInputFocused(false);
       _syncControllers();
+    } else if (oldWidget.maxHeight != widget.maxHeight && _anyInputFocused) {
+      _scheduleEnsureFocusedVisible();
     }
+  }
+
+  void _disposeControllers() {
+    for (final ctrl in _otherCtrls.values) {
+      ctrl.dispose();
+    }
+    _otherCtrls.clear();
+    for (final node in _otherFocusNodes.values) {
+      node.dispose();
+    }
+    _otherFocusNodes.clear();
+    _otherFieldKeys.clear();
   }
 
   @override
   void dispose() {
-    for (final ctrl in _otherCtrls.values) {
-      ctrl.dispose();
+    NativeBridge.imeAnimating.removeListener(_onImeMetricsChanged);
+    NativeBridge.imeBottomPx.removeListener(_onImeMetricsChanged);
+    final notifyBlur = _anyInputFocused ? widget.onInputFocusChanged : null;
+    _anyInputFocused = false;
+    if (notifyBlur != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => notifyBlur(false));
     }
+    _disposeControllers();
+    _bodyScrollCtrl.dispose();
     super.dispose();
+  }
+
+  void _setAnyInputFocused(bool focused, {bool notifyOnly = false}) {
+    if (_anyInputFocused == focused) return;
+    _anyInputFocused = focused;
+    widget.onInputFocusChanged?.call(focused);
+    if (!notifyOnly && mounted) {
+      setState(() {});
+    }
+  }
+
+  void _onAnyFieldFocusChanged() {
+    final focused = _otherFocusNodes.values.any((n) => n.hasFocus);
+    _setAnyInputFocused(focused);
+    if (focused) {
+      _scheduleEnsureFocusedVisible();
+    }
+  }
+
+  void _onImeMetricsChanged() {
+    if (!mounted || !_anyInputFocused) return;
+    if (!NativeBridge.imeAnimating.value) {
+      _scheduleEnsureFocusedVisible();
+    }
+  }
+
+  void _scheduleEnsureFieldVisible(String qid) {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final ctx = _otherFieldKeys[qid]?.currentContext;
+      if (ctx != null) {
+        Scrollable.ensureVisible(
+          ctx,
+          alignment: 0.9,
+          duration: const Duration(milliseconds: 160),
+          curve: Curves.easeOutCubic,
+        );
+      }
+    });
+  }
+
+  void _scheduleEnsureFocusedVisible() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || !_anyInputFocused) return;
+      for (final entry in _otherFocusNodes.entries) {
+        if (!entry.value.hasFocus) continue;
+        final ctx = _otherFieldKeys[entry.key]?.currentContext;
+        if (ctx != null) {
+          Scrollable.ensureVisible(
+            ctx,
+            alignment: 0.9,
+            duration: const Duration(milliseconds: 160),
+            curve: Curves.easeOutCubic,
+          );
+        }
+        break;
+      }
+    });
   }
 
   void _syncControllers() {
     for (final q in widget.prompt.questions) {
       _otherCtrls.putIfAbsent(q.id, () => TextEditingController());
-      if (q.options.isEmpty && q.allowOther) {
+      _otherFocusNodes.putIfAbsent(q.id, () {
+        final node = FocusNode();
+        node.addListener(_onAnyFieldFocusChanged);
+        return node;
+      });
+      _otherFieldKeys.putIfAbsent(q.id, () => GlobalKey());
+      if (!widget.prompt.isApproval && q.options.isEmpty && q.allowOther) {
         _otherActiveByQid[q.id] = true;
       }
     }
@@ -151,6 +302,7 @@ class _OrcaInteractivePromptDockState extends State<OrcaInteractivePromptDock> {
 
   void _toggleOption(AiPromptQuestion q, AiPromptOption opt) {
     NativeBridge.haptic(MicroHaptic.tap);
+    bool shouldRevealReason = false;
     setState(() {
       final set = _selectedByQid.putIfAbsent(q.id, () => <String>{});
       if (q.multiSelect) {
@@ -162,25 +314,43 @@ class _OrcaInteractivePromptDockState extends State<OrcaInteractivePromptDock> {
           set
             ..clear()
             ..add(opt.id);
-          _otherActiveByQid[q.id] = false;
-          _otherCtrls[q.id]?.clear();
+          if (widget.prompt.isApproval) {
+            if (opt.intent == 'reject_once') {
+              _otherActiveByQid[q.id] = true;
+              shouldRevealReason = true;
+            }
+          } else {
+            _otherActiveByQid[q.id] = false;
+            _otherCtrls[q.id]?.clear();
+          }
         }
       }
     });
+    if (shouldRevealReason) {
+      _scheduleEnsureFieldVisible(q.id);
+    }
   }
 
   void _toggleOther(AiPromptQuestion q) {
     NativeBridge.haptic(MicroHaptic.tap);
+    final next = !(_otherActiveByQid[q.id] == true);
     setState(() {
-      final next = !(_otherActiveByQid[q.id] == true);
       _otherActiveByQid[q.id] = next;
-      if (next && !q.multiSelect) {
+      if (next && !q.multiSelect && !widget.prompt.isApproval) {
         _selectedByQid[q.id]?.clear();
       }
       if (!next) {
         _otherCtrls[q.id]?.clear();
+        _otherFocusNodes[q.id]?.unfocus();
       }
     });
+    if (next) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _otherFocusNodes[q.id]?.requestFocus();
+        _scheduleEnsureFocusedVisible();
+      });
+    }
   }
 
   void _submitSelection() {
@@ -189,14 +359,25 @@ class _OrcaInteractivePromptDockState extends State<OrcaInteractivePromptDock> {
         if (_otherActiveByQid[entry.key] == true || entry.value.text.trim().isNotEmpty)
           entry.key: entry.value.text.trim(),
     };
-    final formatted = formatInteractivePromptReply(widget.prompt, _selectedByQid, otherMap);
-    if (formatted.isEmpty) return;
-    widget.onSendSelection(formatted);
+    final displaySummary = formatInteractivePromptReply(widget.prompt, _selectedByQid, otherMap);
+    final wirePayload = _isCodexAsync
+        ? formatCodexAsyncQuestionReply(widget.prompt, _selectedByQid, otherMap)
+        : displaySummary;
+    if (wirePayload.isEmpty) return;
+    FocusManager.instance.primaryFocus?.unfocus();
+    if (widget.onSendStructuredSelection != null) {
+      widget.onSendStructuredSelection!(wirePayload, displaySummary);
+    } else {
+      widget.onSendSelection(wirePayload);
+    }
   }
 
   String _footerHelperText() {
     if (!widget.canReply) {
       return '当前来源暂无外部提交接口，请点「远程桌面点选」完成确认。';
+    }
+    if (_isCodexAsync) {
+      return '支持单选、自由填写或跳过不确定项；提交后将立即发送给运行中的 Codex。';
     }
     switch (widget.source) {
       case 'Codex':
@@ -218,13 +399,20 @@ class _OrcaInteractivePromptDockState extends State<OrcaInteractivePromptDock> {
     final safeIdx = _currentIdx.clamp(0, questions.length - 1);
     final currentQ = questions[safeIdx];
     final isMultiQ = questions.length > 1;
-    final maxBodyHeight = (MediaQuery.sizeOf(context).height * 0.34).clamp(150.0, 290.0);
+    final fallbackMaxH = (MediaQuery.sizeOf(context).height * 0.48).clamp(200.0, 420.0);
+    final resolvedMaxH = widget.maxHeight != null
+        ? math.max(42.0, widget.maxHeight!)
+        : fallbackMaxH;
+    final effectiveCollapsed = widget.forceCollapsed || _collapsed || resolvedMaxH < 126.0;
+    final compact = widget.compactChrome || _anyInputFocused || resolvedMaxH < 250.0;
     final selectedIds = _selectedByQid[currentQ.id] ?? const <String>{};
-    final otherActive = _otherActiveByQid[currentQ.id] == true || currentQ.options.isEmpty;
-    final showOtherRow = !prompt.isApproval && (currentQ.allowOther || currentQ.options.isEmpty);
+    final otherActive = _otherActiveByQid[currentQ.id] == true ||
+        (!prompt.isApproval && currentQ.options.isEmpty);
+    final showOtherRow = prompt.isApproval || currentQ.allowOther || currentQ.options.isEmpty;
 
     return Container(
-      margin: const EdgeInsets.fromLTRB(12, 8, 12, 2),
+      constraints: BoxConstraints(maxHeight: resolvedMaxH),
+      margin: EdgeInsets.fromLTRB(12, compact ? 4 : 8, 12, 2),
       decoration: BoxDecoration(
         color: c.surface,
         borderRadius: BorderRadius.circular(14),
@@ -246,10 +434,15 @@ class _OrcaInteractivePromptDockState extends State<OrcaInteractivePromptDock> {
           InkWell(
             onTap: () {
               NativeBridge.haptic(MicroHaptic.tap);
-              setState(() => _collapsed = !_collapsed);
+              if (widget.forceCollapsed) {
+                widget.onRequestExpand?.call();
+                setState(() => _collapsed = false);
+              } else {
+                setState(() => _collapsed = !_collapsed);
+              }
             },
             child: Container(
-              padding: const EdgeInsets.fromLTRB(12, 9, 10, 9),
+              padding: EdgeInsets.fromLTRB(12, compact ? 6 : 9, 10, compact ? 6 : 9),
               color: c.amberSoft.withValues(alpha: 0.55),
               child: Row(
                 children: [
@@ -285,7 +478,7 @@ class _OrcaInteractivePromptDockState extends State<OrcaInteractivePromptDock> {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      _collapsed
+                      effectiveCollapsed
                           ? (prompt.title.isNotEmpty ? prompt.title : currentQ.question)
                           : isMultiQ
                               ? '共 ${questions.length} 题 · 已选 $_answeredCount/${questions.length}'
@@ -299,7 +492,7 @@ class _OrcaInteractivePromptDockState extends State<OrcaInteractivePromptDock> {
                       ),
                     ),
                   ),
-                  if (isMultiQ && !_collapsed)
+                  if (isMultiQ && !effectiveCollapsed)
                     Container(
                       margin: const EdgeInsets.only(right: 4),
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
@@ -314,7 +507,7 @@ class _OrcaInteractivePromptDockState extends State<OrcaInteractivePromptDock> {
                       ),
                     ),
                   Icon(
-                    _collapsed ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
+                    effectiveCollapsed ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded,
                     size: 20,
                     color: c.dim,
                   ),
@@ -323,10 +516,10 @@ class _OrcaInteractivePromptDockState extends State<OrcaInteractivePromptDock> {
             ),
           ),
 
-          if (!_collapsed) ...[
+          if (!effectiveCollapsed) ...[
             if (isMultiQ)
               Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 2),
+                padding: EdgeInsets.fromLTRB(12, compact ? 5 : 8, 12, 2),
                 child: SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
@@ -340,10 +533,11 @@ class _OrcaInteractivePromptDockState extends State<OrcaInteractivePromptDock> {
                 ),
               ),
 
-            ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: maxBodyHeight),
+            Flexible(
+              fit: FlexFit.loose,
               child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(12, 9, 12, 8),
+                controller: _bodyScrollCtrl,
+                padding: EdgeInsets.fromLTRB(12, compact ? 6 : 9, 12, compact ? 6 : 8),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
@@ -409,8 +603,8 @@ class _OrcaInteractivePromptDockState extends State<OrcaInteractivePromptDock> {
                       ],
                     ],
                     if (showOtherRow) ...[
-                      if (currentQ.options.isNotEmpty) const SizedBox(height: 6),
-                      _buildOtherRow(c, currentQ, otherActive),
+                      const SizedBox(height: 6),
+                      _buildOtherRow(c, currentQ, otherActive, isApproval: prompt.isApproval),
                     ],
                   ],
                 ),
@@ -419,7 +613,7 @@ class _OrcaInteractivePromptDockState extends State<OrcaInteractivePromptDock> {
 
             Divider(height: 1, color: c.borderSoft),
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 8, 12, 9),
+              padding: EdgeInsets.fromLTRB(12, compact ? 6 : 8, 12, compact ? 6 : 9),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -496,11 +690,13 @@ class _OrcaInteractivePromptDockState extends State<OrcaInteractivePromptDock> {
                         ),
                     ],
                   ),
-                  const SizedBox(height: 5),
-                  Text(
-                    _footerHelperText(),
-                    style: TextStyle(fontSize: 10.5, height: 1.3, color: c.dim),
-                  ),
+                  if (!compact) ...[
+                    const SizedBox(height: 5),
+                    Text(
+                      _footerHelperText(),
+                      style: TextStyle(fontSize: 10.5, height: 1.3, color: c.dim),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -671,9 +867,23 @@ class _OrcaInteractivePromptDockState extends State<OrcaInteractivePromptDock> {
     );
   }
 
-  Widget _buildOtherRow(MobileHubColors c, AiPromptQuestion q, bool active) {
+  Widget _buildOtherRow(
+    MobileHubColors c,
+    AiPromptQuestion q,
+    bool active, {
+    required bool isApproval,
+  }) {
     final ctrl = _otherCtrls.putIfAbsent(q.id, () => TextEditingController());
+    final focusNode = _otherFocusNodes.putIfAbsent(q.id, () {
+      final node = FocusNode();
+      node.addListener(_onAnyFieldFocusChanged);
+      return node;
+    });
+    final fieldKey = _otherFieldKeys.putIfAbsent(q.id, () => GlobalKey());
+    final titleText = isApproval ? '补充原因 / 修改意见（选填）' : '其他（自定义回答）';
+    final hintText = isApproval ? '输入修改意见、补充原因或直接回复…' : '输入自定义回答或补充要求…';
     return Container(
+      key: fieldKey,
       decoration: BoxDecoration(
         color: active ? c.surfacePill.withValues(alpha: 0.55) : c.surfaceSoft,
         borderRadius: BorderRadius.circular(10),
@@ -687,38 +897,47 @@ class _OrcaInteractivePromptDockState extends State<OrcaInteractivePromptDock> {
         children: [
           InkWell(
             borderRadius: BorderRadius.circular(10),
-            onTap: widget.sending || q.options.isEmpty ? null : () => _toggleOther(q),
+            onTap: widget.sending || (!isApproval && q.options.isEmpty) ? null : () => _toggleOther(q),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
               child: Row(
                 children: [
-                  Container(
-                    width: 17,
-                    height: 17,
-                    decoration: BoxDecoration(
-                      color: active ? c.blue : Colors.transparent,
-                      borderRadius: BorderRadius.circular(q.multiSelect ? 4.5 : 999),
-                      border: Border.all(
-                        color: active ? c.blue : c.dim.withValues(alpha: 0.55),
-                        width: 1.5,
+                  if (isApproval)
+                    Icon(
+                      Icons.edit_note_rounded,
+                      size: 18,
+                      color: active ? c.blue : c.dim,
+                    )
+                  else
+                    Container(
+                      width: 17,
+                      height: 17,
+                      decoration: BoxDecoration(
+                        color: active ? c.blue : Colors.transparent,
+                        borderRadius: BorderRadius.circular(q.multiSelect ? 4.5 : 999),
+                        border: Border.all(
+                          color: active ? c.blue : c.dim.withValues(alpha: 0.55),
+                          width: 1.5,
+                        ),
                       ),
+                      alignment: Alignment.center,
+                      child: active
+                          ? Icon(
+                              q.multiSelect ? Icons.check_rounded : Icons.circle,
+                              size: q.multiSelect ? 12 : 7,
+                              color: Colors.white,
+                            )
+                          : null,
                     ),
-                    alignment: Alignment.center,
-                    child: active
-                        ? Icon(
-                            q.multiSelect ? Icons.check_rounded : Icons.circle,
-                            size: q.multiSelect ? 12 : 7,
-                            color: Colors.white,
-                          )
-                        : null,
-                  ),
                   const SizedBox(width: 9),
-                  Text(
-                    '其他（自定义回答）',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: active ? FontWeight.w700 : FontWeight.w600,
-                      color: c.text,
+                  Expanded(
+                    child: Text(
+                      titleText,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: active ? FontWeight.w700 : FontWeight.w600,
+                        color: c.text,
+                      ),
                     ),
                   ),
                 ],
@@ -730,13 +949,15 @@ class _OrcaInteractivePromptDockState extends State<OrcaInteractivePromptDock> {
               padding: const EdgeInsets.fromLTRB(11, 0, 11, 9),
               child: TextField(
                 controller: ctrl,
+                focusNode: focusNode,
                 enabled: !widget.sending,
                 minLines: 1,
                 maxLines: 3,
+                onTap: _scheduleEnsureFocusedVisible,
                 onChanged: (_) => setState(() {}),
                 style: TextStyle(fontSize: 12.5, height: 1.4, color: c.text),
                 decoration: InputDecoration(
-                  hintText: '输入自定义回答或补充要求…',
+                  hintText: hintText,
                   hintStyle: TextStyle(fontSize: 12, color: c.dim.withValues(alpha: 0.72)),
                   isDense: true,
                   filled: true,
