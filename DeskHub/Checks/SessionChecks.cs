@@ -989,6 +989,20 @@ internal static class SessionChecks
                 asyncTruncSnap.Items[0].Prompt!.Questions[0].SelectedOther == "先用 Windows 电脑和小米手机验证" &&
                 !asyncTruncSnap.Items[0].Detail.Contains("<send_user_message_question_reply>", StringComparison.OrdinalIgnoreCase),
                 "Truncated rollout still synthesizes a clean resolved prompt card from <send_user_message_question_reply>");
+
+            // 11) Idle Codex direct send suppresses transient queue_1.sqlite handoff row (never flashes 已排队 on 已完成 sessions)
+            Write(codexQueueDb, """
+                INSERT INTO queued_items VALUES
+                  ('q-direct','async-thread-1','{"UserInput":{"content":[{"type":"text","text":"无线CarLife手机端怎么建立会话"}]}}',1,1798860792000,1798860792000);
+                """);
+            var idleCodexSess = asyncSess with { State = Session.Complete };
+            SessionActivityReader.TrackImmediateCodexDispatch(idleCodexSess.Key, "无线CarLife手机端怎么建立会话");
+            var idleDirectSnap = SessionActivityReader.ReadSnapshot(idleCodexSess, sources, limit: 10, filter: "chat");
+            check(idleDirectSnap.Queued == null || idleDirectSnap.Queued.Length == 0,
+                "Idle Codex immediate dispatch suppresses transient queue_1.sqlite handoff item from Queued tray");
+            var runningDirectSnap = SessionActivityReader.ReadSnapshot(asyncSess, sources, limit: 10, filter: "chat");
+            check(runningDirectSnap.Queued is { Length: 1 } && runningDirectSnap.Queued[0].Text == "无线CarLife手机端怎么建立会话",
+                "Running Codex session still shows native queue_1.sqlite item in Queued tray");
         }
         finally { dir.Delete(true); }
     }

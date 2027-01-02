@@ -310,7 +310,36 @@ internal static class SessionActivityReader
 
     static readonly object PendingQueueLock = new();
     static readonly List<TrackedPendingReply> PendingReplies = [];
+    static readonly List<(string SessionKey, string CompareKey, long Timestamp)> ImmediateCodexDispatches = [];
     static int PendingReplySeq;
+
+    internal static void TrackImmediateCodexDispatch(string sessionKey, string rawText)
+    {
+        if (string.IsNullOrWhiteSpace(sessionKey) || string.IsNullOrWhiteSpace(rawText)) return;
+        string clean = CleanQueuedDisplayText(rawText, out _);
+        string cmp = NormalizeQueueCompareKey(clean);
+        if (cmp.Length == 0) return;
+        long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        lock (PendingQueueLock)
+        {
+            ImmediateCodexDispatches.RemoveAll(x => now - x.Timestamp > 5_000);
+            ImmediateCodexDispatches.Add((sessionKey, cmp, now));
+        }
+    }
+
+    static bool IsTransientImmediateCodexDispatch(string sessionKey, string cleanText, long now)
+    {
+        string cmp = NormalizeQueueCompareKey(cleanText);
+        if (cmp.Length == 0) return false;
+        lock (PendingQueueLock)
+        {
+            ImmediateCodexDispatches.RemoveAll(x => now - x.Timestamp > 5_000);
+            return ImmediateCodexDispatches.Any(x =>
+                string.Equals(x.SessionKey, sessionKey, StringComparison.Ordinal) &&
+                string.Equals(x.CompareKey, cmp, StringComparison.Ordinal) &&
+                now - x.Timestamp <= 4_500);
+        }
+    }
 
     internal static string TrackPendingReply(string sessionKey, string rawText, bool steerNow, bool processBacked = false)
     {
@@ -473,7 +502,15 @@ internal static class SessionActivityReader
                     break;
                 case "Codex":
                     if (session.Key.StartsWith("codex/", StringComparison.Ordinal))
-                        list.AddRange(ReadCodexQueuedMessages(sources.ResolveCodexQueueDbPath(), session.Key["codex/".Length..]));
+                    {
+                        var codexItems = ReadCodexQueuedMessages(sources.ResolveCodexQueueDbPath(), session.Key["codex/".Length..]);
+                        if (!session.Active && codexItems.Count > 0)
+                        {
+                            long nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                            codexItems.RemoveAll(q => IsTransientImmediateCodexDispatch(session.Key, q.Text, nowMs));
+                        }
+                        list.AddRange(codexItems);
+                    }
                     break;
                 case "DeepSeek Harness":
                     list.AddRange(ReadDeepSeekQueuedMessages(sources.ResolveDeepSeekSessionPath(session.Key)));
@@ -3807,7 +3844,11 @@ internal static class SessionActivityReader
     static string? _cachedCodexDesktopExe;
     static long _cachedCodexDesktopExeTicks;
 
-    internal static async Task<(bool Ok, string Message)> SendCodexReplyAsync(string threadId, string text, CancellationToken ct)
+    internal static async Task<(bool Ok, string Message)> SendCodexReplyAsync(
+        string threadId,
+        string text,
+        CancellationToken ct,
+        bool sessionActive = false)
     {
         if (string.IsNullOrWhiteSpace(threadId))
             return (false, "未识别到 Codex 会话 ID");
@@ -3869,7 +3910,9 @@ internal static class SessionActivityReader
             string stdout = (await outTask).Trim();
             string stderr = (await errTask).Trim();
             if (proc.ExitCode == 0)
-                return (true, isAsyncQuestionReply ? "已发送回答到 Codex 会话" : "已排队发送到 Codex 会话");
+                return (true, isAsyncQuestionReply
+                    ? "已发送回答到 Codex 会话"
+                    : (sessionActive ? "已排队发送到 Codex 会话" : "已发送到 Codex 会话"));
 
             string errMsg = SanitizeOneLine(string.IsNullOrEmpty(stderr) ? stdout : stderr, 140);
             return (false, string.IsNullOrEmpty(errMsg) ? $"发送失败（退出码 {proc.ExitCode}）" : errMsg);

@@ -577,6 +577,14 @@ internal sealed class SessionFollowUpQueue
                     continue;
                 }
 
+                // Clear recent-dispatch guard once a fast turn has clearly advanced & settled.
+                if (b.LastDispatchedAtMs > 0 && !b.SawRunningAfterDispatch &&
+                    ((!string.IsNullOrEmpty(s.Turn) && !string.Equals(s.Turn, b.LastDispatchedTurn, StringComparison.Ordinal)) ||
+                     (b.LastDispatchedSessionTime > 0 && s.Time > b.LastDispatchedSessionTime)))
+                {
+                    b.SawRunningAfterDispatch = true;
+                }
+
                 if (b.Items.Count == 0) continue;
                 if (!s.CanReply) continue;
 

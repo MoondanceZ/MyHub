@@ -256,9 +256,14 @@ internal sealed class SessionMonitor : IDisposable
         (bool Ok, string Message) result;
         if (session.Source == "Codex" && session.Key.StartsWith("codex/", StringComparison.Ordinal))
         {
-            result = await SessionActivityReader.SendCodexReplyAsync(session.Key["codex/".Length..], text, ct);
-            if (result.Ok && session.Active)
-                SessionActivityReader.TrackPendingReply(session.Key, text, steerNow: false, processBacked: false);
+            result = await SessionActivityReader.SendCodexReplyAsync(session.Key["codex/".Length..], text, ct, session.Active);
+            if (result.Ok)
+            {
+                if (session.Active)
+                    SessionActivityReader.TrackPendingReply(session.Key, text, steerNow: false, processBacked: false);
+                else
+                    SessionActivityReader.TrackImmediateCodexDispatch(session.Key, text);
+            }
             return result;
         }
         if (session.Source == "Antigravity" && session.Key.StartsWith("antigravity/", StringComparison.Ordinal))

@@ -715,6 +715,7 @@ class _AiSessionActivitySheetState extends State<_AiSessionActivitySheet> {
   bool _waitingForConnection = false;
   bool _wasConnected = false;
   Timer? _connectWaitTimer;
+  Timer? _postSendRefreshTimer;
   int _currentLimit = 45;
   int _loadSeq = 0;
   int _autoExpandAttempts = 0;
@@ -807,6 +808,7 @@ class _AiSessionActivitySheetState extends State<_AiSessionActivitySheet> {
   void dispose() {
     _pollTimer?.cancel();
     _connectWaitTimer?.cancel();
+    _postSendRefreshTimer?.cancel();
     _completionDebounce?.cancel();
     widget.controller.removeListener(_onLiveSessionChanged);
     NativeBridge.imeAnimating.removeListener(_onImeAnimatingChanged);
@@ -1850,12 +1852,7 @@ class _AiSessionActivitySheetState extends State<_AiSessionActivitySheet> {
       _replyCtrl.clear();
       final sentNowMs = DateTime.now().millisecondsSinceEpoch;
       final shouldQueueVisually = !steerNow &&
-          (queuedItem != null ||
-              forceQueue ||
-              _liveSession.isRunning ||
-              _liveSession.isWaiting ||
-              _awaitingTurnAfterSend ||
-              msg.contains('排队'));
+          (queuedItem != null || forceQueue || _liveSession.isRunning);
       final imageAttachCount = readyPaths.where(_looksLikeImagePath).length;
       setState(() {
         if (submittedPromptKey != null && submittedPromptKey.isNotEmpty) {
@@ -1919,6 +1916,11 @@ class _AiSessionActivitySheetState extends State<_AiSessionActivitySheet> {
       });
       if (!shouldQueueVisually) {
         _scrollToBottom(animated: true);
+        _postSendRefreshTimer?.cancel();
+        _postSendRefreshTimer = Timer(const Duration(milliseconds: 950), () {
+          if (!mounted) return;
+          unawaited(_load(silent: true, force: true));
+        });
       }
       NativeBridge.haptic(MicroHaptic.rightClick);
       AppToast.show(msg, kind: AppToastKind.success);
