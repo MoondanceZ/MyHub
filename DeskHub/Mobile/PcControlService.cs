@@ -63,6 +63,7 @@ internal static class PcControlService
     [DllImport("user32.dll")] static extern bool EmptyClipboard();
     [DllImport("user32.dll")] static extern nint GetClipboardData(uint uFormat);
     [DllImport("user32.dll")] static extern nint SetClipboardData(uint uFormat, nint hMem);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern uint RegisterClipboardFormatW(string lpszFormat);
     [DllImport("user32.dll")] static extern uint GetClipboardSequenceNumber();
     [DllImport("user32.dll")] static extern short GetAsyncKeyState(int vKey);
     [DllImport("user32.dll")] static extern bool LockWorkStation();
@@ -601,21 +602,96 @@ internal static class PcControlService
         }
     }
 
+    internal static byte[]? BuildDropFilesPayload(IReadOnlyList<string> filePaths)
+    {
+        if (filePaths == null || filePaths.Count == 0) return null;
+        List<string> resolved = [];
+        HashSet<string> seen = new(StringComparer.OrdinalIgnoreCase);
+        foreach (var raw in filePaths)
+        {
+            if (string.IsNullOrWhiteSpace(raw) || !File.Exists(raw)) continue;
+            string full;
+            try { full = Path.GetFullPath(raw); }
+            catch { continue; }
+            if (seen.Add(full)) resolved.Add(full);
+        }
+        if (resolved.Count == 0) return null;
+
+        var sb = new StringBuilder();
+        foreach (var p in resolved)
+        {
+            sb.Append(p);
+            sb.Append('\0');
+        }
+        sb.Append('\0');
+        byte[] pathBytes = Encoding.Unicode.GetBytes(sb.ToString());
+        var dropBytes = new byte[20 + pathBytes.Length];
+        BinaryPrimitives.WriteUInt32LittleEndian(dropBytes.AsSpan(0, 4), 20); // DROPFILES.pFiles
+        BinaryPrimitives.WriteInt32LittleEndian(dropBytes.AsSpan(16, 4), 1);  // fWide = TRUE
+        Buffer.BlockCopy(pathBytes, 0, dropBytes, 20, pathBytes.Length);
+        return dropBytes;
+    }
+
+    internal static bool WriteClipboardFiles(IReadOnlyList<string> filePaths)
+    {
+        var dropBytes = BuildDropFilesPayload(filePaths);
+        if (dropBytes == null) return false;
+        uint dropEffectFmt = RegisterClipboardFormatW("Preferred DropEffect");
+
+        lock (ClipLock)
+        {
+            for (int attempt = 0; attempt < 5; attempt++)
+            {
+                if (!OpenClipboard(0)) { Thread.Sleep(15); continue; }
+                nint hDrop = 0, hEffect = 0;
+                try
+                {
+                    if (!EmptyClipboard()) return false;
+
+                    hDrop = GlobalAlloc(GMEM_MOVEABLE, (nuint)dropBytes.Length);
+                    if (hDrop == 0) return false;
+                    nint pDrop = GlobalLock(hDrop);
+                    if (pDrop == 0) return false;
+                    try { Marshal.Copy(dropBytes, 0, pDrop, dropBytes.Length); }
+                    finally { GlobalUnlock(hDrop); }
+                    if (SetClipboardData(CF_HDROP, hDrop) == 0) return false;
+                    hDrop = 0;
+
+                    if (dropEffectFmt != 0)
+                    {
+                        hEffect = GlobalAlloc(GMEM_MOVEABLE, 4);
+                        if (hEffect != 0)
+                        {
+                            nint pEffect = GlobalLock(hEffect);
+                            if (pEffect != 0)
+                            {
+                                try { Marshal.WriteInt32(pEffect, 1); } // DROPEFFECT_COPY
+                                finally { GlobalUnlock(hEffect); }
+                                if (SetClipboardData(dropEffectFmt, hEffect) != 0) hEffect = 0;
+                            }
+                        }
+                    }
+                    return true;
+                }
+                finally
+                {
+                    if (hDrop != 0) GlobalFree(hDrop);
+                    if (hEffect != 0) GlobalFree(hEffect);
+                    CloseClipboard();
+                }
+            }
+            return false;
+        }
+    }
+
     internal static bool WriteClipboardImage(byte[] pngBytes, string? filePath = null)
     {
         var dib = BuildDibFromPng(pngBytes);
         if (dib == null) return false;
 
-        byte[]? dropBytes = null;
-        if (!string.IsNullOrWhiteSpace(filePath) && File.Exists(filePath))
-        {
-            string full = Path.GetFullPath(filePath);
-            byte[] pathBytes = Encoding.Unicode.GetBytes(full + "\0\0");
-            dropBytes = new byte[20 + pathBytes.Length];
-            BinaryPrimitives.WriteUInt32LittleEndian(dropBytes.AsSpan(0, 4), 20); // DROPFILES.pFiles
-            BinaryPrimitives.WriteInt32LittleEndian(dropBytes.AsSpan(16, 4), 1);  // fWide = TRUE
-            Buffer.BlockCopy(pathBytes, 0, dropBytes, 20, pathBytes.Length);
-        }
+        byte[]? dropBytes = !string.IsNullOrWhiteSpace(filePath)
+            ? BuildDropFilesPayload([filePath])
+            : null;
 
         lock (ClipLock)
         {

@@ -101,6 +101,20 @@ static class ClipboardChecks
             {
                 assert(reloaded.TotalCount == 2 && reloaded.PinnedCount == 2, "Reload persisted history and pinned items from migrated directory");
             }
+
+            // 6. Win32 CF_HDROP DROPFILES payload serialization (dedup, ignore missing, UTF-16LE double-NUL)
+            string f1 = Path.Combine(root.FullName, "sample1.apk");
+            string f2 = Path.Combine(root.FullName, "中文图片.jpg");
+            File.WriteAllText(f1, "a");
+            File.WriteAllText(f2, "b");
+            var dropPayload = PcControlService.BuildDropFilesPayload([f1, f1.ToUpperInvariant(), Path.Combine(root.FullName, "missing.bin"), f2]);
+            assert(dropPayload != null &&
+                BitConverter.ToUInt32(dropPayload, 0) == 20 &&
+                BitConverter.ToInt32(dropPayload, 16) == 1 &&
+                System.Text.Encoding.Unicode.GetString(dropPayload, 20, dropPayload.Length - 20) == $"{Path.GetFullPath(f1)}\0{Path.GetFullPath(f2)}\0\0",
+                "BuildDropFilesPayload encodes deduplicated existing paths as UTF-16LE CF_HDROP");
+            assert(PcControlService.BuildDropFilesPayload([Path.Combine(root.FullName, "missing.bin")]) == null,
+                "BuildDropFilesPayload returns null when no existing files are provided");
         }
         finally
         {

@@ -222,6 +222,38 @@ internal sealed partial class Shell
 
     void ShowTransferToast(string text, ToastLevel level = ToastLevel.Info) => ShowToast(text, level);
 
+    void CopyTransferFileToClipboard(string localPath, string fileName, string source)
+    {
+        if (string.IsNullOrWhiteSpace(localPath) || !File.Exists(localPath))
+        {
+            ShowTransferToast("本地文件不存在，无法复制", ToastLevel.Warn);
+            return;
+        }
+        bool isImage = Mobile.ThumbnailCache.IsImageFile(fileName, source);
+        if (isImage)
+        {
+            _ = Task.Run(() =>
+            {
+                bool copiedAsImage = false;
+                var png = Clipboard.ClipboardImageZoomState.LoadPngBytesForClipboard(localPath);
+                if (png != null)
+                {
+                    copiedAsImage = clipboard.CopyImageBytes(png, localPath) ||
+                                    Mobile.PcControlService.WriteClipboardImage(png, localPath);
+                }
+                bool ok = copiedAsImage || Mobile.PcControlService.WriteClipboardFiles([localPath]);
+                post(() => ShowTransferToast(
+                    ok ? (copiedAsImage ? "已复制图片到系统剪贴板" : "已复制文件到系统剪贴板") : "写入系统剪贴板失败",
+                    ok ? ToastLevel.Info : ToastLevel.Error));
+            });
+            return;
+        }
+        bool fileOk = Mobile.PcControlService.WriteClipboardFiles([localPath]);
+        ShowTransferToast(
+            fileOk ? "已复制文件到系统剪贴板" : "写入系统剪贴板失败",
+            fileOk ? ToastLevel.Info : ToastLevel.Error);
+    }
+
     void OpenTransferContextMenu(string id, double x, double y)
     {
         transferContextMenuId = id;
@@ -315,7 +347,29 @@ internal sealed partial class Shell
         if (!transferSelectMode)
         {
             string targetId = target.Id;
+            bool isText = string.Equals(target.Source, "text", StringComparison.OrdinalIgnoreCase);
             bool hasLocal = HasExistingLocalFile(target);
+            if (isText)
+            {
+                string copyText = target.Name;
+                menuNodes.Add(MenuBtn("复制", () =>
+                {
+                    transferContextMenuId = null;
+                    mobile.CopyTextToPcClipboard(copyText);
+                    ShowTransferToast("已复制到系统剪贴板");
+                }));
+            }
+            else if (hasLocal)
+            {
+                string copyPath = target.LocalPath;
+                string copyName = target.Name;
+                string copySrc = target.Source;
+                menuNodes.Add(MenuBtn("复制", () =>
+                {
+                    transferContextMenuId = null;
+                    CopyTransferFileToClipboard(copyPath, copyName, copySrc);
+                }));
+            }
             menuNodes.Add(MenuBtn("多选", () => Change(() =>
             {
                 transferSelectMode = true;
@@ -342,6 +396,18 @@ internal sealed partial class Shell
             {
                 string[] selIds = [.. selectedItems.Select(x => x.Id)];
                 int localCount = CountDistinctLocalFiles(selectedItems);
+                if (localCount > 0)
+                {
+                    string[] localPaths = [.. selectedItems.Where(HasExistingLocalFile).Select(x => x.LocalPath).Distinct(StringComparer.OrdinalIgnoreCase)];
+                    menuNodes.Add(MenuBtn($"复制已选文件 ({localPaths.Length} 个)", () =>
+                    {
+                        transferContextMenuId = null;
+                        bool ok = Mobile.PcControlService.WriteClipboardFiles(localPaths);
+                        ShowTransferToast(
+                            ok ? $"已复制 {localPaths.Length} 个文件到系统剪贴板" : "写入系统剪贴板失败",
+                            ok ? ToastLevel.Info : ToastLevel.Error);
+                    }));
+                }
                 menuNodes.Add(Box("ctxSep"));
                 menuNodes.Add(MenuBtn($"仅删除已选记录 ({selIds.Length} 条)", () => ExecuteTransferDelete(selIds, deleteLocalFiles: false)));
                 if (localCount > 0)
@@ -1225,6 +1291,7 @@ internal sealed partial class Shell
                             {
                                 if (exists)
                                 {
+                                    acts.Children.Add(Click("row link", () => CopyTransferFileToClipboard(item.LocalPath, item.Name, item.Source), T("复制", "small")));
                                     acts.Children.Add(Click("row link", () =>
                                     {
                                         try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(item.LocalPath) { UseShellExecute = true }); }
@@ -1240,6 +1307,7 @@ internal sealed partial class Shell
                             }
                             else if (exists)
                             {
+                                acts.Children.Add(Click("row link", () => CopyTransferFileToClipboard(item.LocalPath, item.Name, item.Source), T("复制", "small")));
                                 acts.Children.Add(Click("row link", () =>
                                 {
                                     try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(item.LocalPath) { UseShellExecute = true }); }
