@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; connect-src 'none'">
+<title>S3Voice · 设备模拟器</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="mic" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M4 11a8 8 0 0 0 16 0M12 19v3m-4 0h8"/></symbol>
+<symbol id="wifi" viewBox="0 0 24 24"><path d="M1.5 8a15 15 0 0 1 21 0M5 12a10 10 0 0 1 14 0M8.8 16a4.8 4.8 0 0 1 6.4 0"/><circle cx="12" cy="19.6" r=".9" fill="currentColor"/></symbol>
+<symbol id="pc" viewBox="0 0 24 24"><rect x="1.7" y="3" width="20.6" height="14.2" rx="2"/><path d="M12 17.2v4m-5 0h10"/></symbol>
+<symbol id="volume" viewBox="0 0 24 24"><path d="M2 8h5l6-5v18l-6-5H2zM17 8a6 6 0 0 1 0 8M20 5a10 10 0 0 1 0 14"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3"/></symbol>
+</svg>
+<header>
+  <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M2 13v10M10 8v20M18 2v32M26 8v20M34 13v10"/></svg>S3Voice</div>
+  <h1>设备模拟器</h1>
+  <nav><a href="#styles" id="stylesLink">屏幕风格</a><button id="setup" aria-pressed="false">配网预览</button>
+    <button id="reset"><svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1.7 8.3M2 5l1 6 6-1"/></svg>重置</button>
+  </nav>
+</header>
+<main>
+  <figure>
+    <div class="device">
+      <i class="cap one"></i><i class="cap two"></i>
+      <button class="cap io" id="io" aria-label="按住 IO18 说话" title="按住 IO18 说话">
+        <svg viewBox="0 0 120 60" preserveAspectRatio="none"><path d="M3 58L46 4H119"/><circle cx="3" cy="58" r="4" fill="currentColor"/></svg>
+        <b>IO18</b>
+      </button>
+      <div class="shell"><div class="rim"><div class="glass">
+        <canvas width="480" height="480" aria-label="开发板屏幕"></canvas>
+      </div></div></div>
+    </div>
+    <figcaption>ESP32-S3<span>·</span>2.16″ AMOLED<span>·</span>480 × 480</figcaption>
+  </figure>
+  <section>
+    <h2 role="status"><i></i><span id="status">正在启动</span></h2>
+    <div id="simTalk"><button id="talk" aria-keyshortcuts="Space"><svg><use href="#mic"/></svg><strong>按住说话</strong><kbd>Space</kbd></button></div>
+    <div id="waveOptions" hidden>
+      <div class="waveLabel">声纹样式<small id="waveNote">待机时在此选择</small></div>
+      <div id="waveChoices" role="group" aria-label="声纹样式">
+        <button data-id="F"><svg viewBox="0 0 32 24"><path d="M3 10v4m6-9v14m7-17v20m7-16v12m6-8v4" stroke-width="3.6"/></svg>九柱</button>
+        <button data-id="1"><svg viewBox="0 0 32 24"><path d="M1 11Q6 1 16 12T31 10M1 15Q9 23 16 12T31 13"/></svg>流光</button>
+        <button data-id="2"><svg viewBox="0 0 32 24"><path stroke-dasharray=".1 5.9" stroke-width="3.2" d="M4 12h25M10 6h13M10 18h13"/></svg>点阵</button>
+        <button data-id="3"><svg viewBox="0 0 32 24"><circle cx="16" cy="12" r="10"/><circle cx="16" cy="12" r="6.5"/><circle cx="16" cy="12" r="1"/></svg>回声</button>
+        <button data-id="4"><svg viewBox="0 0 32 24"><path d="M1 12h6l3-6 4 13 4-17 4 18 3-8h6"/></svg>声线</button>
+      </div>
+    </div>
+    <div class="settings">
+      <label><svg><use href="#wifi"/></svg>Wi-Fi 连接<input id="network" type="checkbox" role="switch" checked></label>
+      <label><svg><use href="#pc"/></svg>电脑接收端<input id="receiver" type="checkbox" role="switch" checked></label>
+      <label><svg><use href="#mic"/></svg>麦克风<input id="microphone" type="checkbox" role="switch" checked></label>
+      <div class="source"><svg><use href="#volume"/></svg>音量来源
+        <div role="group" aria-label="音量来源">
+          <button id="fake" aria-pressed="true">模拟音量</button><button id="real" aria-pressed="false">本机麦克风</button>
+        </div>
+      </div>
+    </div>
+    <p class="hint"><svg><use href="#lock"/></svg><span id="hint">仅本机预览，不发送音频</span></p>
+  </section>
+</main>
+<div id="lab" hidden>
+  <div class="labHead">
+    <div class="brand"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M2 19v8M10 12v15M18 5v26M26 12v15M34 17v6"/></svg>S3Voice</div>
+    <span>屏幕实验室</span><small>ESP32-S3　/　2.16″ AMOLED　/　480 × 480</small>
+    <a id="waveLink" href="#waves" hidden>声纹对比 ↗</a>
+    <a id="series" href="#minimal">简约系列 ↗</a>
+  </div>
+  <div class="workspace">
+    <div class="labTitle">
+      <h3>选择屏幕风格</h3>
+      <span><svg viewBox="0 0 24 24"><path d="M14 3h7v7m0-7-7 7M10 21H3v-7m0 7 7-7"/></svg>点击屏幕放大预览</span>
+      <a href="#styles">返回对比 <kbd>Esc</kbd></a>
+    </div>
+    <div class="faces">
+      <button id="prev" aria-label="上一款">‹</button>
+      <div id="screens"></div>
+      <button id="next" aria-label="下一款">›</button>
+    </div>
+    <div class="labControls">
+      <div id="labTalk"></div>
+      <a id="applyStyle">在模拟器中使用 ↗</a>
+      <small>模拟音量　·　仅本机预览</small>
+    </div>
+  </div>
+  <div class="labFoot"><span id="labState" role="status"></span><a href="#original">原版模拟器 ↗</a></div>
+</div>
+<script>/*APP*/</script>
+<!-- Classic bitmap font from Arduino_GFX
+__FONT_LICENSE__
+-->
+</body>
+</html>

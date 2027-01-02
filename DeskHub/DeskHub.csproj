@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationIcon>Assets\DeskHub.ico</ApplicationIcon>
+    <FirmwareDir Condition="'$(FirmwareDir)'==''">$(MSBuildProjectDirectory)\..\Esp32Hub\S3Voice</FirmwareDir>
+    <CJsonDir Condition="'$(CJsonDir)'==''">$(FirmwareDir)\cJSON</CJsonDir>
+    <PanelDir>$(MSBuildProjectDirectory)\obj\panel\$(Configuration)</PanelDir>
+    <AwAVersion>0.2.25</AwAVersion>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(PublishAot)' == 'true'">
+    <RuntimeFrameworkVersion>10.0.14</RuntimeFrameworkVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <KnownILCompilerPack Update="Microsoft.DotNet.ILCompiler" ILCompilerPackVersion="10.0.14" />
+    <PackageReference Include="AwAUI.Desktop" Version="$(AwAVersion)" />
+    <PackageReference Include="AwAUI.Win32" Version="$(AwAVersion)" />
+    <PackageReference Include="AwAUI.Controls" Version="$(AwAVersion)" />
+    <PackageReference Include="AwAUI.Themes.Fluent" Version="$(AwAVersion)" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.15" />
+    <EmbeddedResource Include="Assistant/Digits.wav;Assistant/Capital.pcm;Assistant/Country.pcm" />
+    <PackageReference Include="QRCoder" Version="1.8.0" />
+    <PackageReference Include="Microsoft.Agents.AI" Version="1.29.0" />
+    <PackageReference Include="Microsoft.Agents.AI.OpenAI" Version="1.29.0" />
+    <PackageReference Include="ModelContextProtocol.Core" Version="2.5.0" />
+    <Compile Remove="CpuSensor\**\*.cs" />
+    <Compile Remove="Checks\**\*.cs" />
+    <EmbeddedResource Include="Assets\*.svg;Assets\*.png;Cloud.css" />
+    <None Update="ThirdParty.txt" CopyToOutputDirectory="PreserveNewest" />
+    <PackageReference Include="ZstdSharp.Port" Version="0.9.1" />
+  </ItemGroup>
+  <ItemGroup>
+    <PanelHeaders Include="$(FirmwareDir)\*.h" />
+    <None Include="$(PanelDir)\DeskHub.Panel.dll" Link="DeskHub.Panel.dll" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="$(FirmwareDir)\..\tools\OFL-NotoSansSC.txt" Link="OFL-NotoSansSC.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+  <Target Name="BuildPanel" BeforeTargets="PrepareForBuild" Inputs="RoundScreen\Build.cmd;Voice\CaptureSessions.cpp;Mobile\DesktopStream.cpp;Mobile\DesktopAudio.cpp;Mobile\DesktopViewer.cpp;DesktopToast.cpp;RoundScreen\Render.cpp;@(PanelHeaders);$(CJsonDir)\cJSON.c;$(CJsonDir)\cJSON.h" Outputs="$(PanelDir)\DeskHub.Panel.dll">
+    <Exec Command="RoundScreen\Build.cmd &quot;$(PanelDir)&quot; &quot;$(FirmwareDir)&quot; &quot;$(CJsonDir)&quot;" />
+  </Target>
+</Project>

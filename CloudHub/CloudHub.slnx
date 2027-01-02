@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CloudHub/CloudHub.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CloudHub.Tests/CloudHub.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CloudHub · 跨端云中枢</title>
+  <link rel="stylesheet" href="/style.css?v=20261222-3" />
+</head>
+<body>
+  <div id="authView" class="auth-shell hidden">
+    <div class="auth-card">
+      <div class="brand-lockup">
+        <div class="brand-logo">C</div>
+        <div>
+          <div class="brand-title">CloudHub</div>
+          <div class="brand-sub">跨端云中枢 · 远程互联 &amp; AI 语音</div>
+        </div>
+      </div>
+      <h1 id="authTitle">初始化管理员密码</h1>
+      <p id="authSub" class="muted">首次启动请设置管理员密码（至少 6 位），后续用于保护模型密钥、在线主机与设备 Token。</p>
+      <form id="authForm">
+        <label class="field">
+          <span>管理员密码</span>
+          <input id="authPass" type="password" autocomplete="current-password" placeholder="请输入至少 6 位密码" required minlength="6" />
+        </label>
+        <div id="authErr" class="error-text"></div>
+        <button type="submit" class="btn primary full" id="authBtn">继续</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="appView" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="brand-lockup">
+        <div class="brand-logo">C</div>
+        <div>
+          <div class="brand-title">CloudHub</div>
+          <div class="brand-sub">跨端云中枢 · .NET 10</div>
+        </div>
+      </div>
+
+      <nav class="nav-groups">
+        <div class="nav-group">
+          <div class="nav-label">总控</div>
+          <button class="nav-item active" data-tab="overview">
+            <span class="nav-ico">📊</span><span>服务概览</span>
+          </button>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-label">远程互联</div>
+          <button class="nav-item" data-tab="remote">
+            <span class="nav-ico">🖥️</span><span>在线主机与中继</span>
+            <span id="navOnlineBadge" class="nav-badge">0在线</span>
+          </button>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-label">AI 语音中枢</div>
+          <button class="nav-item" data-tab="trial">
+            <span class="nav-ico">🎙️</span><span>语音试聊</span>
+          </button>
+          <button class="nav-item" data-tab="settings">
+            <span class="nav-ico">🧠</span><span>模型与语音</span>
+          </button>
+          <button class="nav-item" data-tab="roles">
+            <span class="nav-ico">🎭</span><span>角色预设</span>
+          </button>
+          <button class="nav-item" data-tab="logs">
+            <span class="nav-ico">📜</span><span>对话日志</span>
+          </button>
+        </div>
+
+        <div class="nav-group">
+          <div class="nav-label">安全与接入</div>
+          <button class="nav-item" data-tab="devices">
+            <span class="nav-ico">🔑</span><span>设备与 Token</span>
+          </button>
+        </div>
+      </nav>
+
+      <div class="sidebar-foot">
+        <div id="stunStatusPill" class="node-pill">
+          <span class="status-dot"></span>
+          <span id="stunStatusText">STUN 检测中…</span>
+        </div>
+        <div id="wsBadge" class="status-pill offline">语音 WS 未连接</div>
+        <div class="theme-switch" role="group" aria-label="外观主题">
+          <button type="button" class="theme-btn" data-theme="light">☀️ 浅色云蓝</button>
+          <button type="button" class="theme-btn" data-theme="dark">🌙 夜间深色</button>
+        </div>
+        <button id="logoutBtn" class="btn ghost small full">退出登录</button>
+      </div>
+    </aside>
+
+    <main class="content">
+      <!-- Tab 1: 服务概览 -->
+      <section id="tab-overview" class="tab-panel active">
+        <header class="panel-header">
+          <div>
+            <h2>CloudHub 服务概览</h2>
+            <p class="muted">统一管理公网远程互联（在线电脑 / P2P 打洞 / 云端控制隧道）、AI 语音中枢与设备凭证。</p>
+          </div>
+          <div class="header-actions">
+            <span id="overviewNodeTag" class="tag-pill ok">● 服务运行中</span>
+            <button type="button" id="refreshOverviewBtn" class="btn small">刷新状态</button>
+          </div>
+        </header>
+
+        <div class="panel-body">
+          <div class="kpi-grid">
+            <div class="card kpi-card">
+              <div class="kpi-label">在线电脑主机</div>
+              <div class="kpi-val" id="kpiHosts">0 台</div>
+              <div class="kpi-sub" id="kpiHostsSub">等待 DeskHub 连入…</div>
+            </div>
+            <div class="card kpi-card">
+              <div class="kpi-label">STUN 打洞服务</div>
+              <div class="kpi-val" id="kpiStun">8096/udp</div>
+              <div class="kpi-sub" id="kpiStunSub">RFC 5389 公网地址反射</div>
+            </div>
+            <div class="card kpi-card">
+              <div class="kpi-label">实时中继吞吐</div>
+              <div class="kpi-val" id="kpiRelay">0.0 kbps</div>
+              <div class="kpi-sub" id="kpiRelaySub">限速上限 4500 kbps</div>
+            </div>
+            <div class="card kpi-card">
+              <div class="kpi-label">AI 语音链路</div>
+              <div class="kpi-val" id="kpiVoice">—</div>
+              <div class="kpi-sub" id="kpiVoiceSub">Chat · ASR · TTS</div>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-head">
+                <h3>🖥️ 远程互联状态</h3>
+                <button type="button" class="btn soft small" data-jump="remote">进入管理 →</button>
+              </div>
+              <div id="overviewHostsBox" class="entity-list">
+                <div class="muted">暂无在线电脑主机。请在 DeskHub「设置 → 公网远程中继」开启并连接。</div>
+              </div>
+              <div id="overviewSessionHint" class="muted small-note"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h3>🎙️ AI 语音中枢</h3>
+                <button type="button" class="btn soft small" data-jump="trial">打开试聊 →</button>
+              </div>
+              <div id="overviewVoiceBox" class="host-row">
+                <div class="host-icon">AI</div>
+                <div class="host-meta">
+                  <div class="host-name">加载中…</div>
+                  <div class="host-sub">服务对象：ESP32-S3 桌面屏 · DeskHub · MobileHub</div>
+                </div>
+              </div>
+              <div id="overviewDevicesHint" class="muted small-note"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 2: 在线主机与中继 -->
+      <section id="tab-remote" class="tab-panel">
+        <header class="panel-header">
+          <div>
+            <h2>远程互联 · 主机与中继监控</h2>
+            <p class="muted">实时查看 DeskHub 云端在线状态、手机云端控制隧道、UDP P2P 打洞与中继流量。</p>
+          </div>
+          <div class="header-actions">
+            <button type="button" id="refreshRemoteBtn" class="btn small">刷新主机</button>
+            <button type="button" id="copyCloudBaseBtn" class="btn primary small">复制 CloudHub 地址</button>
+          </div>
+        </header>
+
+        <div class="panel-body">
+          <div class="card">
+            <div class="card-head">
+              <h3 id="remoteHostsTitle">在线 DeskHub 主机（0）</h3>
+              <span class="tag-pill ok">● /ws/remote/host 长连接</span>
+            </div>
+            <div id="remoteHostsList" class="entity-list">
+              <div class="muted">当前没有在线的 DeskHub 主机。</div>
+            </div>
+          </div>
+
+          <div class="remote-grid">
+            <div class="card">
+              <div class="card-head">
+                <h3>NAT 穿透与带宽保护</h3>
+                <span class="tag-pill ok">P2P 优先</span>
+              </div>
+              <table class="data-table">
+                <tbody>
+                  <tr><td>CloudHub 接入地址</td><td><code id="remoteBaseUrlCode" class="code-inline">—</code></td></tr>
+                  <tr><td>内置 STUN 端口</td><td><code id="remoteStunPortCode" class="code-inline">8096/udp</code> <span id="remoteStunTag" class="tag-pill ok">正常</span></td></tr>
+                  <tr><td>备用公共 STUN</td><td id="remoteExtraStunCell">—</td></tr>
+                  <tr><td>远程桌面中继限速</td><td><code id="remoteMaxKbpsCode" class="code-inline">4500 kbps</code>（保护语音与控制）</td></tr>
+                  <tr><td>端到端加密</td><td>X25519 + ChaCha20-Poly1305（云端零明文）</td></tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h3>最近公网会话记录</h3>
+                <span class="muted small-note">实时 + 最近 20 条内存摘要</span>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr><th>时间</th><th>终端 / 主机</th><th>类型与通道</th><th>云端流量</th><th>状态</th></tr>
+                  </thead>
+                  <tbody id="remoteSessionsBody">
+                    <tr><td colspan="5" class="muted">暂无公网连接记录</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 3: 语音试聊 -->
+      <section id="tab-trial" class="tab-panel">
+        <header class="panel-header">
+          <div>
+            <h2>AI 语音中枢 · 实时试聊</h2>
+            <p class="muted">持久化多轮上下文，支持切换历史会话、实时流式播报、工具调用与随时打断。</p>
+          </div>
+          <div class="header-actions">
+            <select id="trialSessionSelect" class="select" title="切换会话上下文"></select>
+            <button id="newSessionBtn" class="btn small">新对话</button>
+            <select id="trialRoleSelect" class="select"></select>
+            <label class="switch-inline"><input type="checkbox" id="trialTtsToggle" checked /> 语音播报</label>
+          </div>
+        </header>
+
+        <div class="panel-body">
+          <div id="chatStream" class="chat-stream">
+            <div class="empty-hint">按住下方「按住说话」或输入文字即可开始测试。</div>
+          </div>
+
+          <div id="controlBanner" class="control-banner hidden"></div>
+
+          <div class="composer">
+            <div class="composer-row">
+              <button id="micBtn" class="btn primary">按住说话</button>
+              <button id="abortBtn" class="btn danger hidden">打断播报</button>
+              <input id="textInput" class="input grow" placeholder="输入文字试聊（如：现在几点 / 今天天气怎么样 / 音量调到60）" />
+              <button id="sendTextBtn" class="btn">发送</button>
+            </div>
+            <div class="composer-meta">
+              <span id="trialState" class="muted">状态：就绪</span>
+              <span id="trialContextBadge" class="muted"></span>
+              <span id="trialMetrics" class="muted"></span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 4: 模型与语音 -->
+      <section id="tab-settings" class="tab-panel">
+        <header class="panel-header">
+          <div>
+            <h2>模型与语音独立配置</h2>
+            <p class="muted">对话（LLM）、语音识别（ASR）、语音合成（TTS）三段完全独立可配；密钥留空保存则保留已有密钥。</p>
+          </div>
+          <div class="header-actions">
+            <button type="button" id="probeChatBtn" class="btn small">测试对话</button>
+            <button type="button" id="probeAsrBtn" class="btn small">测试 ASR</button>
+            <button type="button" id="probeTtsBtn" class="btn small">测试语音</button>
+          </div>
+        </header>
+
+        <div class="panel-body">
+          <div id="probeResult" class="notice hidden"></div>
+
+          <form id="settingsForm" class="stack-cards">
+          <div class="card grid-2">
+            <div class="card-head span-2">
+              <h3>① 对话大脑（Chat LLM）</h3>
+              <div class="preset-bar">
+                <button type="button" class="btn small" data-chat-preset="mimo">小米 MiMo</button>
+                <button type="button" class="btn small" data-chat-preset="cliproxy">CLIProxyAPI</button>
+                <button type="button" class="btn small" data-chat-preset="openai">OpenAI 官方</button>
+              </div>
+            </div>
+
+            <label class="field">
+              <span>协议类型</span>
+              <select id="sChatApiMode" class="select">
+                <option value="chat_completions">OpenAI Chat Completions (/v1/chat/completions)</option>
+                <option value="responses">OpenAI Responses API (/v1/responses)</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>接口地址</span>
+              <input id="sChatEndpoint" type="url" required placeholder="https://api.xiaomimimo.com/v1" />
+            </label>
+
+            <label class="field">
+              <span>API Key</span>
+              <input id="sChatKey" type="password" placeholder="留空表示保持已保存密钥不变" />
+              <small id="sChatKeyHint" class="muted"></small>
+            </label>
+
+            <div class="field model-field">
+              <label for="sChatModel">模型名称</label>
+              <div class="inline-input">
+                <div class="model-picker grow" id="modelPicker">
+                  <input id="sChatModel" type="text" role="combobox" aria-expanded="false"
+                         aria-autocomplete="list" aria-controls="chatModelList" aria-describedby="modelHint"
+                         autocomplete="off" spellcheck="false" required placeholder="输入或选择模型" />
+                  <button type="button" id="modelToggle" aria-label="展开模型列表" aria-controls="chatModelList" aria-expanded="false">
+                    <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m3 6 5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </button>
+                  <div id="chatModelList" role="listbox" aria-label="可用模型" hidden></div>
+                </div>
+                <button type="button" id="fetchModelsBtn" class="btn small">拉取模型</button>
+              </div>
+              <small class="muted" id="modelHint" role="status">可手动输入模型名，或拉取列表后选择</small>
+            </div>
+          </div>
+
+          <div class="card grid-2">
+            <div class="card-head span-2">
+              <h3>② 语音识别（ASR）</h3>
+              <div class="preset-bar">
+                <button type="button" class="btn small" data-asr-preset="mimo">小米 MiMo</button>
+                <button type="button" class="btn small" data-asr-preset="openai">OpenAI Whisper</button>
+              </div>
+            </div>
+
+            <label class="field">
+              <span>协议类型</span>
+              <select id="sAsrProvider" class="select">
+                <option value="mimo">小米 MiMo ASR (/v1/chat/completions)</option>
+                <option value="openai_whisper">OpenAI Whisper 兼容 (/v1/audio/transcriptions)</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>接口地址</span>
+              <input id="sAsrEndpoint" type="url" required placeholder="https://api.xiaomimimo.com/v1" />
+            </label>
+
+            <label class="field">
+              <span>API Key</span>
+              <input id="sAsrKey" type="password" placeholder="留空保持原密钥，或自动复用对话 Key" />
+              <small id="sAsrKeyHint" class="muted"></small>
+            </label>
+
+            <label class="field">
+              <span>模型名称</span>
+              <input id="sAsrModel" type="text" required placeholder="mimo-v2.5-asr / whisper-1" />
+              <small class="muted">如 mimo-v2.5-asr、whisper-1、gpt-4o-mini-transcribe</small>
+            </label>
+          </div>
+
+          <div class="card grid-2">
+            <div class="card-head span-2">
+              <h3>③ 语音合成（TTS）</h3>
+              <div class="preset-bar">
+                <button type="button" class="btn small" data-tts-preset="mimo">小米 MiMo</button>
+                <button type="button" class="btn small" data-tts-preset="openai">OpenAI Speech</button>
+              </div>
+            </div>
+
+            <label class="field">
+              <span>协议类型</span>
+              <select id="sTtsProvider" class="select">
+                <option value="mimo">小米 MiMo TTS (流式 SSE 24kHz PCM)</option>
+                <option value="openai_speech">OpenAI Speech 兼容 (/v1/audio/speech PCM)</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span>接口地址</span>
+              <input id="sTtsEndpoint" type="url" required placeholder="https://api.xiaomimimo.com/v1" />
+            </label>
+
+            <label class="field">
+              <span>API Key</span>
+              <input id="sTtsKey" type="password" placeholder="留空保持原密钥，或自动复用 ASR/对话 Key" />
+              <small id="sTtsKeyHint" class="muted"></small>
+            </label>
+
+            <label class="field">
+              <span>模型名称</span>
+              <input id="sTtsModel" type="text" required placeholder="mimo-v2.5-tts / tts-1" />
+              <small class="muted">如 mimo-v2.5-tts、tts-1、gpt-4o-mini-tts</small>
+            </label>
+
+            <label class="field">
+              <span>默认音色</span>
+              <input id="sTtsVoice" list="ttsVoiceList" type="text" placeholder="冰糖 / alloy / coral" />
+              <small class="muted">可从候选选择或手填自定义音色名</small>
+              <datalist id="ttsVoiceList"></datalist>
+            </label>
+          </div>
+
+          <div class="card grid-2">
+            <div class="card-head span-2">
+              <h3>④ 上下文记忆与工具</h3>
+            </div>
+
+            <label class="field">
+              <span>默认激活角色</span>
+              <select id="sActiveRole" class="select"></select>
+            </label>
+
+            <label class="field">
+              <span>上下文记忆轮数 (0-30)</span>
+              <input id="sMaxHistory" type="number" min="0" max="30" />
+            </label>
+
+            <label class="field">
+              <span>默认天气城市</span>
+              <input id="sCity" type="text" placeholder="北京" />
+            </label>
+
+            <div class="field grid-2-tight">
+              <label class="field">
+                <span>默认纬度</span>
+                <input id="sLat" type="number" step="0.00001" />
+              </label>
+              <label class="field">
+                <span>默认经度</span>
+                <input id="sLon" type="number" step="0.00001" />
+              </label>
+            </div>
+
+            <label class="switch-row span-2">
+              <input id="sEnableTools" type="checkbox" />
+              <span>启用云端工具调用（查询北京时间、Open-Meteo 实时天气、向设备下发音量/亮度/倒计时指令）</span>
+            </label>
+
+            <div class="span-2 form-actions">
+              <span id="settingsMsg" class="muted" role="status"></span>
+              <button type="submit" class="btn primary">保存全部配置</button>
+            </div>
+          </div>
+        </form>
+        </div>
+      </section>
+
+      <!-- Tab 5: 角色预设（独立模块） -->
+      <section id="tab-roles" class="tab-panel">
+        <header class="panel-header">
+          <div>
+            <h2>AI 角色预设</h2>
+            <p class="muted">为 ESP32 桌面屏语音助手、DeskHub 和网页试聊独立管理不同人设提示词与专属音色。</p>
+          </div>
+        </header>
+
+        <div class="panel-body">
+          <div class="stack-cards">
+            <div class="card">
+              <div class="card-head">
+                <h3>已有角色</h3>
+                <span class="muted small-note">点击「编辑」即可修改提示词与音色</span>
+              </div>
+              <div id="rolesList" class="entity-list"></div>
+            </div>
+
+            <div class="card">
+              <form id="roleForm" class="subform flat">
+                <div class="subform-head">
+                  <h3 id="roleFormTitle">新建角色</h3>
+                  <button type="button" id="rResetBtn" class="btn ghost small hidden">取消编辑</button>
+                </div>
+                <input type="hidden" id="rId" />
+                <div class="grid-2">
+                  <label class="field">
+                    <span>角色名称</span>
+                    <input id="rName" class="input" placeholder="如：简洁管家 / 代码评审" required />
+                  </label>
+                  <label class="field">
+                    <span>专属音色</span>
+                    <input id="rVoice" class="input" list="ttsVoiceList" placeholder="留空则跟随 TTS 默认音色" />
+                  </label>
+                </div>
+                <label class="field">
+                  <span>系统提示词</span>
+                  <textarea id="rPrompt" class="textarea" rows="3" placeholder="描述助手的语气、回答长度与行为规则..." required></textarea>
+                </label>
+                <div class="form-actions">
+                  <button type="submit" class="btn primary">保存角色</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 6: 对话日志 -->
+      <section id="tab-logs" class="tab-panel">
+        <header class="panel-header">
+          <div>
+            <h2>对话日志与耗时统计</h2>
+            <p class="muted">保存在 SQLite 单文件中，展示每轮 ASR、首字、首声与总耗时。</p>
+          </div>
+          <div class="header-actions">
+            <button id="refreshLogsBtn" class="btn small">刷新</button>
+            <button id="clearLogsBtn" class="btn danger small">清空日志</button>
+          </div>
+        </header>
+        <div class="panel-body">
+          <div id="logsList" class="logs-list"></div>
+        </div>
+      </section>
+
+      <!-- Tab 7: 设备与 Token（独立安全与接入模块） -->
+      <section id="tab-devices" class="tab-panel">
+        <header class="panel-header">
+          <div>
+            <h2>设备与统一 Token 鉴权</h2>
+            <p class="muted">统一签发可独立吊销的设备令牌（用于 DeskHub 远程互联、ESP32 桌面屏 AI 语音），签发格式为 <code class="code-inline">ch_</code>。</p>
+          </div>
+          <div class="header-actions">
+            <button type="button" id="copyBaseUrlBtn" class="btn small">复制 CloudHub 地址</button>
+            <button type="button" id="copyWsUrlBtn" class="btn small">复制语音 WS 地址</button>
+          </div>
+        </header>
+
+        <div class="panel-body">
+          <div class="stack-cards">
+            <div class="card">
+              <div class="card-head">
+                <h3>接入地址</h3>
+                <span class="tag-pill ok">远程中继 &amp; AI 语音通用</span>
+              </div>
+              <div class="endpoint-grid">
+                <div>
+                  <div class="kpi-label">CloudHub 站点地址（DeskHub / MobileHub / ESP32 桌面屏填写）</div>
+                  <div id="baseEndpointBox" class="code-box"></div>
+                </div>
+                <div>
+                  <div class="kpi-label">AI 语音 WebSocket 地址</div>
+                  <div id="wsEndpointBox" class="code-box"></div>
+                </div>
+              </div>
+              <div id="newTokenBanner" class="notice success token-banner hidden">
+                <span id="newTokenText"></span>
+                <button type="button" id="copyNewTokenBtn" class="btn small">复制 Token</button>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-head">
+                <h3>已签发设备</h3>
+                <span id="devicesCountTag" class="tag-pill">0 台</span>
+              </div>
+              <div id="devicesList" class="entity-list"></div>
+            </div>
+
+            <div class="card">
+              <form id="deviceForm" class="subform flat">
+                <div class="subform-head">
+                  <h3>签发新设备 Token</h3>
+                </div>
+                <div class="grid-3">
+                  <label class="field">
+                    <span>设备名称</span>
+                    <input id="dName" class="input" placeholder="如：主力台式机 / ESP32 桌面屏" required />
+                  </label>
+                  <label class="field">
+                    <span>设备 ID / MAC（可选）</span>
+                    <input id="dDeviceId" class="input" placeholder="如：MY-PC 或 MAC 地址" />
+                  </label>
+                  <label class="field">
+                    <span>默认绑定 AI 角色</span>
+                    <select id="dRole" class="select"></select>
+                  </label>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn primary">生成 Token (ch_...)</button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/app.js?v=20261222-3"></script>
+</body>
+</html>

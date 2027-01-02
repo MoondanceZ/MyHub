@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>S3Voice · 方屏主题预览</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#e8ebea;display:grid;grid-template-columns:minmax(0,1fr);align-content:center;justify-items:center;min-height:100svh;font-family:"Microsoft YaHei UI",sans-serif}
+  #stage{border:0;padding:0;background:none;cursor:pointer;display:block;width:min(100%,calc((100svh - 112px) * var(--ratio,3)))}
+  canvas{display:block;width:100%}
+  nav{display:flex;flex-wrap:wrap;justify-content:center;max-width:98vw;gap:3px;background:#fff9;padding:5px;border-radius:24px;margin:12px 0 20px}
+  nav button{font:inherit;font-size:14px;border:0;padding:8px clamp(7px,1.1vw,19px);border-radius:24px;cursor:pointer;background:none;color:#435151}
+  nav button[data-group]{margin-left:8px}
+  nav button:hover{background:#fff}
+  nav button[aria-pressed=true]{background:#163c39;color:white}
+  @media(max-width:650px){nav{border-radius:16px}nav button{font-size:13px;padding:7px}}
+  .export #stage{width:100%}
+  .export nav{display:none}
+</style>
+<button id="stage" aria-label="查看下一组时钟效果"><canvas></canvas></button>
+<nav aria-label="屏幕主题和页面">
+  <button data-theme="scenic">山水</button>
+  <button data-theme="plain">白底</button>
+  <button data-page="pages" data-group>总览</button>
+  <button data-page="home">首页</button>
+  <button data-page="forecast">预报</button>
+  <button data-page="sessions">会话</button>
+  <button data-page="monitor">监控</button>
+  <button data-page="voice">语音</button>
+  <button data-page="settings">设置</button>
+  <button data-id="all" data-group>三款对比</button>
+  <button data-id="picker" data-group>主题选择</button>
+  <button data-id="night">夜间</button>
+  <button data-id="day">圆框初稿</button>
+</nav>
+<script>
+// Run simulator/day-clock.cmd first. Case dimensions in mm from Waveshare's drawing
+// https://www.waveshare.com/img/devkit/ESP32-S3-Touch-AMOLED-2.16/ESP32-S3-Touch-AMOLED-2.16-details-size.jpg
+const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
+const stage=document.querySelector('#stage');
+const buttons=[...document.querySelectorAll('nav button')];
+const pages=['forecast','sessions','monitor','voice','settings'];
+const groups={
+  picker:['picker-night','picker-shan','picker-white'],
+  all:['night','landscape','white'],
+  pages:['white',...pages],
+  scenic:['landscape',...pages.map(page=>'shan-'+page)]
+};
+const views={};
+for(const name of ['night','day',...groups.pages,...groups.scenic,...groups.picker]){
+  const image=new Image();
+  image.src='../build/clock-'+name+'.png';
+  views[name]=image;
+}
+if(location.search==='?export')document.body.classList.add('export');
+function gradient(x,y,u,v,...colors){
+  const g=ctx.createLinearGradient(x,y,u,v);
+  colors.forEach((c,i)=>g.addColorStop(i/(colors.length-1),c));
+  return g;
+}
+function box(x,y,w,h,r,color){
+  ctx.beginPath();
+  ctx.roundRect(x,y,w,h,r);
+  if(color){ctx.fillStyle=color;ctx.fill()}
+}
+function device(mode,cx,cy,angle,tilt,scale){
+  const a=Math.cos(angle),b=Math.sin(angle),c=Math.cos(tilt),d=Math.sin(tilt);
+  const depth=22.5;
+  ctx.save();
+  ctx.translate(cx,cy);
+  ctx.scale(scale,scale);
+  ctx.translate(-b*depth/2,d*a*depth/2);
+  // Orthographic projection. A positive z goes from the glass to the rear.
+  function face(z,draw){
+    ctx.save();
+    ctx.transform(a,b*d,0,c,b*z,-d*a*z);
+    draw();
+    ctx.restore();
+  }
+  ctx.save();
+  ctx.filter='blur(38px)';
+  face(11,()=>box(-20,-14,47,42,7,'#17212356'));
+  ctx.filter='blur(12px)';
+  face(4,()=>box(-21,11,44,13,6,'#25292a48'));
+  ctx.restore();
+  const edge=gradient(0,-23,0,23,'#f4f3f1','#edecea','#d9d8d6','#aeadae','#a7a5a4','#858584');
+  if(!angle)face(0,()=>box(-23,-23,46,46,5.8,edge));
+  else for(let n=225;n>=0;n--){
+    const bevel=Math.max(0,Math.abs(n-112.5)-104)/8.5;
+    const r=23-.65*(1-Math.sqrt(1-bevel*bevel));
+    face(n/10,()=>box(-r,-r,2*r,2*r,5.8,n===49?'#909090':edge));
+  }
+  if(angle){
+    // The speaker side and the top share the same depth axis.
+    ctx.save();
+    ctx.transform(b,-d*a,0,c,23*a,23*b*d);
+    for(let i=-3;i<=3;i++){
+      const w=[8.6,8,6,2.3][Math.abs(i)];
+      box(11.6-w/2,i*2.25-.57,w,1.14,.57,'#efeeee');
+      box(11.6-w/2,i*2.25-.7,w,1.14,.57,gradient(9,0,15,0,'#494846','#7b7976','#a19f9b'));
+    }
+    for(const y of [-16,16])box(10.9,y-.73,1.46,1.46,.73,'#8f8d8a');
+    ctx.restore();
+  }
+  for(const x of [-10,0,10]){
+    if(tilt){
+      ctx.save();
+      ctx.transform(a,b*d,b,-d*a,0,-23*c);
+      box(x-2.85,6.75,5.7,5.7,2.85,'#8d8985');
+      ctx.restore();
+    }
+    if(tilt)for(let i=0;i<=6;i++){
+      ctx.save();
+      ctx.transform(a,b*d,b,-d*a,0,(-23-i/10)*c);
+      box(x-2.65,6.95,5.3,5.3,2.65,i===6?gradient(x-2.65,0,x+2.65,0,'#fcfbf9','#e8e6e4'):'#adaaa7');
+      ctx.restore();
+    }
+    if(!tilt)box(x-2.55,-23.52,5.1,1,.3,gradient(x-2.55,0,x+2.55,0,'#d4d3d0','#fff','#cdcccb'));
+  }
+  face(0,()=>{
+    box(-22.87,-22.87,45.74,45.74,5.7,gradient(-15,-22,10,23,'#fff','#f9f8f6','#f2efed','#dedcd9'));
+    box(-21.78,-21.78,43.56,43.56,5.06,'#aaa9a5');
+    box(-21.65,-21.65,43.30,43.30,4.98,gradient(-19,-22,16,22,'#242426','#09090a','#121214'));
+    const size=38.99;
+    ctx.save();
+    box(-size/2,-size/2,size,size,5.65);
+    ctx.clip();
+    ctx.drawImage(views[mode],-size/2,-size/2,size,size);
+    ctx.restore();
+    box(-21.55,-21.55,43.1,43.1,4.9,gradient(-21,-21,7,17,'#ffffff1c','#ffffff04','#ffffff00'));
+  });
+  ctx.restore();
+}
+function render(){
+  const hash=location.hash.slice(1);
+  const mode=Object.hasOwn(views,hash)||Object.hasOwn(groups,hash)?hash:'scenic';
+  const collection=['scenic','pages'].find(id=>id===mode||groups[id].includes(mode));
+  const current=collection||'scenic';
+  const index=groups[current].indexOf(mode);
+  const vertical=innerWidth<innerHeight;
+  const items=groups[mode]||[mode,mode];
+  const cols=items.length===6?(vertical?2:3):(vertical?1:items.length);
+  canvas.width=1120*cols;
+  canvas.height=1120*items.length/cols;
+  stage.style.setProperty('--ratio',canvas.width/canvas.height);
+  ctx.fillStyle=gradient(0,0,canvas.width*.7,canvas.height,'#f3f3f0','#e8ebea','#d5dbdc');
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  items.forEach((name,i)=>{
+    const angled=!groups[mode] && i===1;
+    device(name,560+(i%cols)*1120,540+Math.floor(i/cols)*1120,
+           angled ? .52 : 0,angled ? .30 : 0,angled ? 16.5 : 18.8);
+  });
+  for(const button of buttons){
+    const {theme,page,id}=button.dataset;
+    let target=id;
+    if(theme){
+      const overview=theme==='plain'?'pages':'scenic';
+      target=groups[overview][index]||overview;
+    }
+    if(page)target=page==='pages'?current:groups[current][page==='home'?0:pages.indexOf(page)+1];
+    button.setAttribute('aria-pressed',target===mode);
+    button.onclick=()=>{location.hash=target};
+  }
+  const next=groups[mode]?items[0]:groups[current][index+1]||current;
+  stage.onclick=event=>{
+    if(!groups[mode]||!event.detail){location.hash=next;return}
+    const bounds=canvas.getBoundingClientRect();
+    const col=Math.floor((event.clientX-bounds.left)*cols/bounds.width);
+    const row=Math.floor((event.clientY-bounds.top)*(items.length/cols)/bounds.height);
+    location.hash=items[row*cols+col]||mode;
+  };
+  stage.title=groups[mode]?'点击机身查看正面和侧面':next===current?'返回总览':'点击查看下一页';
+  stage.setAttribute('aria-label',stage.title);
+}
+addEventListener('load',()=>{
+  if(Object.values(views).some(image=>!image.naturalWidth)){
+    stage.textContent='请先运行 simulator/day-clock.cmd 生成预览图';
+    return;
+  }
+  render();
+  addEventListener('hashchange',render);
+  addEventListener('resize',render);
+});
+</script>
+</html>

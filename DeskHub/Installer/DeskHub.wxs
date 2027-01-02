@@ -1,0 +1,183 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util">
+
+  <Package Name="DeskHub"
+           Manufacturer="DeskHub"
+           Version="$(var.Version)"
+           UpgradeCode="7B94B9B3-5A6C-4C3B-9C42-3D7C89E1F6A2"
+           Scope="perMachine"
+           Language="2052">
+
+    <MajorUpgrade DowngradeErrorMessage="已安装更新版本的 DeskHub。"
+                  AllowSameVersionUpgrades="yes" />
+
+    <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
+
+    <Icon Id="DeskHubIcon" SourceFile="$(var.ProjectDir)\Assets\DeskHub.ico" />
+    <Property Id="ARPPRODUCTICON" Value="DeskHubIcon" />
+    <Property Id="ARPCOMMENTS" Value="DeskHub 桌面监控、AI 会话与设备桥接" />
+
+    <!-- 记住上一次的安装目录（优先读取系统级，再兼容旧版用户级），避免升级或重装时回到默认目录 -->
+    <Property Id="PREVIOUS_INSTALLFOLDER_LM" Secure="yes">
+      <RegistrySearch Id="FindPreviousInstallFolderLM"
+                      Root="HKLM"
+                      Key="Software\DeskHub"
+                      Name="InstallDir"
+                      Type="raw" />
+    </Property>
+    <Property Id="PREVIOUS_INSTALLFOLDER_CU" Secure="yes">
+      <RegistrySearch Id="FindPreviousInstallFolderCU"
+                      Root="HKCU"
+                      Key="Software\DeskHub"
+                      Name="InstallDir"
+                      Type="raw" />
+    </Property>
+
+    <!-- 检测是否已启用开机自启，升级时自动保留并更新到当前安装目录 -->
+    <Property Id="EXISTING_AUTORUN" Secure="yes">
+      <RegistrySearch Id="FindExistingAutoRun"
+                      Root="HKCU"
+                      Key="Software\Microsoft\Windows\CurrentVersion\Run"
+                      Name="DeskHub"
+                      Type="raw" />
+    </Property>
+
+    <!-- 仅在命令行未显式指定 INSTALLFOLDER 时设置历史或默认安装目录（须在 CostFinalize 前设置 Property） -->
+    <CustomAction Id="RestoreInstallFolderLM" Property="INSTALLFOLDER" Value="[PREVIOUS_INSTALLFOLDER_LM]" />
+    <CustomAction Id="RestoreInstallFolderCU" Property="INSTALLFOLDER" Value="[PREVIOUS_INSTALLFOLDER_CU]" />
+    <CustomAction Id="DefaultInstallFolder" Property="INSTALLFOLDER" Value="D:\DeskHub" />
+    <InstallUISequence>
+      <Custom Action="RestoreInstallFolderLM" After="AppSearch" Condition="NOT INSTALLFOLDER AND PREVIOUS_INSTALLFOLDER_LM" />
+      <Custom Action="RestoreInstallFolderCU" After="RestoreInstallFolderLM" Condition="NOT INSTALLFOLDER AND NOT PREVIOUS_INSTALLFOLDER_LM AND PREVIOUS_INSTALLFOLDER_CU" />
+      <Custom Action="DefaultInstallFolder" After="RestoreInstallFolderCU" Condition="NOT INSTALLFOLDER AND NOT PREVIOUS_INSTALLFOLDER_LM AND NOT PREVIOUS_INSTALLFOLDER_CU" />
+    </InstallUISequence>
+    <InstallExecuteSequence>
+      <Custom Action="RestoreInstallFolderLM" After="AppSearch" Condition="NOT INSTALLFOLDER AND PREVIOUS_INSTALLFOLDER_LM" />
+      <Custom Action="RestoreInstallFolderCU" After="RestoreInstallFolderLM" Condition="NOT INSTALLFOLDER AND NOT PREVIOUS_INSTALLFOLDER_LM AND PREVIOUS_INSTALLFOLDER_CU" />
+      <Custom Action="DefaultInstallFolder" After="RestoreInstallFolderCU" Condition="NOT INSTALLFOLDER AND NOT PREVIOUS_INSTALLFOLDER_LM AND NOT PREVIOUS_INSTALLFOLDER_CU" />
+    </InstallExecuteSequence>
+
+    <!-- 安装、升级、卸载前自动关闭正在运行的 DeskHub 桌面客户端（不影响 SYSTEM 服务进程 DeskHubRemoteSvc.exe） -->
+    <util:CloseApplication Id="CloseDeskHub"
+                           Target="DeskHub.exe"
+                           EndSessionMessage="yes"
+                           Timeout="5"
+                           TerminateProcess="0"
+                           RebootPrompt="no" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="DeskHub" />
+      <Directory Id="ServiceFolder" Name="DeskHubService" />
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+    <StandardDirectory Id="DesktopFolder" />
+
+    <Feature Id="MainFeature" Title="DeskHub" Level="1">
+      <ComponentGroupRef Id="AppFiles" />
+      <ComponentRef Id="DeskHubRemoteSvc" />
+      <ComponentRef Id="InstallDirRegistry" />
+      <ComponentRef Id="PreserveAutoRun" />
+      <ComponentRef Id="StartMenuShortcut" />
+      <ComponentRef Id="DesktopShortcut" />
+      <ComponentRef Id="ExplorerContextMenu" />
+    </Feature>
+
+    <!-- 安装完成页默认勾选「启动 DeskHub」（以当前普通用户权限启动，保留拖放与剪贴板体验） -->
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="立即启动 DeskHub" />
+    <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1" />
+    <Property Id="WixShellExecTarget" Value="[#DeskHubExe]" />
+    <CustomAction Id="LaunchDeskHub"
+                  DllEntry="WixShellExec"
+                  Impersonate="yes"
+                  BinaryRef="Wix4UtilCA_X86" />
+
+    <UI>
+      <ui:WixUI Id="WixUI_InstallDir" />
+      <!-- 跳过许可协议页：欢迎页直接进入目录选择页 -->
+      <Publish Dialog="WelcomeDlg" Control="Next" Event="NewDialog" Value="InstallDirDlg" Order="2" />
+      <Publish Dialog="InstallDirDlg" Control="Back" Event="NewDialog" Value="WelcomeDlg" Order="2" />
+      <Publish Dialog="ExitDialog" Control="Finish" Event="DoAction" Value="LaunchDeskHub"
+               Condition="WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 and NOT Installed" />
+    </UI>
+  </Package>
+
+  <Fragment>
+    <ComponentGroup Id="AppFiles" Directory="INSTALLFOLDER">
+      <Component Id="DeskHubMain" Guid="C81B51E2-0F28-4A56-B8E9-2B9D3A51A001">
+        <File Id="DeskHubExe" Source="$(var.PublishDir)\DeskHub.exe" KeyPath="yes" />
+        <File Id="DeskHubPanelDll" Source="$(var.PublishDir)\DeskHub.Panel.dll" />
+        <File Id="ThirdPartyTxt" Source="$(var.PublishDir)\ThirdParty.txt" />
+        <File Id="FontLicenseTxt" Source="$(var.PublishDir)\OFL-NotoSansSC.txt" />
+        <File Id="ReadmeMd" Source="$(var.ProjectDir)\README.md" />
+        <RegistryValue Root="HKLM" Key="Software\DeskHub" Name="Installed" Type="integer" Value="1" />
+      </Component>
+    </ComponentGroup>
+
+    <!-- 系统级远程操控服务：安装至受保护的 C:\Program Files\DeskHubService，随安装/升级自动部署更新，卸载时自动清理 -->
+    <Component Id="DeskHubRemoteSvc" Directory="ServiceFolder" Guid="C81B51E2-0F28-4A56-B8E9-2B9D3A51A007">
+      <File Id="DeskHubRemoteSvcExe" Name="DeskHubRemoteSvc.exe" Source="$(var.PublishDir)\DeskHub.exe" KeyPath="yes" />
+      <File Id="DeskHubRemoteSvcPanelDll" Name="DeskHub.Panel.dll" Source="$(var.PublishDir)\DeskHub.Panel.dll" />
+      <ServiceInstall Id="InstallDeskHubRemoteSvc"
+                      Name="DeskHubRemoteService"
+                      DisplayName="DeskHub 系统级远程操控服务"
+                      Description="为 DeskHub 远程桌面提供系统级桌面采集与输入支持（支持管理员窗口、UAC 弹窗与锁屏界面）。"
+                      Type="ownProcess"
+                      Start="auto"
+                      ErrorControl="normal"
+                      Arguments="--rd-service">
+        <util:ServiceConfig FirstFailureActionType="restart"
+                            SecondFailureActionType="restart"
+                            ThirdFailureActionType="restart"
+                            RestartServiceDelayInSeconds="3"
+                            ResetPeriodInDays="1" />
+      </ServiceInstall>
+      <ServiceControl Id="ControlDeskHubRemoteSvc"
+                      Name="DeskHubRemoteService"
+                      Start="install"
+                      Stop="both"
+                      Remove="uninstall"
+                      Wait="yes" />
+    </Component>
+
+    <Component Id="InstallDirRegistry" Directory="INSTALLFOLDER" Guid="C81B51E2-0F28-4A56-B8E9-2B9D3A51A002">
+      <RegistryValue Root="HKLM" Key="Software\DeskHub" Name="InstallDir" Type="string" Value="[INSTALLFOLDER]" KeyPath="yes" />
+    </Component>
+
+    <Component Id="PreserveAutoRun" Directory="INSTALLFOLDER" Guid="C81B51E2-0F28-4A56-B8E9-2B9D3A51A005"
+               Condition="EXISTING_AUTORUN">
+      <RegistryValue Root="HKCU" Key="Software\Microsoft\Windows\CurrentVersion\Run" Name="DeskHub"
+                     Type="string" Value="&quot;[INSTALLFOLDER]DeskHub.exe&quot; --startup" KeyPath="yes" />
+    </Component>
+
+    <Component Id="StartMenuShortcut" Directory="ProgramMenuFolder" Guid="C81B51E2-0F28-4A56-B8E9-2B9D3A51A003">
+      <Shortcut Id="DeskHubStartMenuShortcut"
+                Name="DeskHub"
+                Description="DeskHub 桌面监控、AI 会话与设备桥接"
+                Target="[#DeskHubExe]"
+                WorkingDirectory="INSTALLFOLDER"
+                Icon="DeskHubIcon">
+        <ShortcutProperty Key="System.AppUserModel.ID" Value="DeskHub" />
+      </Shortcut>
+      <RegistryValue Root="HKLM" Key="Software\DeskHub" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <Component Id="DesktopShortcut" Directory="DesktopFolder" Guid="C81B51E2-0F28-4A56-B8E9-2B9D3A51A004">
+      <Shortcut Id="DeskHubDesktopShortcut"
+                Name="DeskHub"
+                Description="DeskHub 桌面监控、AI 会话与设备桥接"
+                Target="[#DeskHubExe]"
+                WorkingDirectory="INSTALLFOLDER"
+                Icon="DeskHubIcon" />
+      <RegistryValue Root="HKLM" Key="Software\DeskHub" Name="DesktopShortcut" Type="integer" Value="1" KeyPath="yes" />
+    </Component>
+
+    <Component Id="ExplorerContextMenu" Directory="INSTALLFOLDER" Guid="C81B51E2-0F28-4A56-B8E9-2B9D3A51A006">
+      <RegistryValue Root="HKLM" Key="Software\Classes\*\shell\DeskHubSend" Type="string" Value="使用 DeskHub 发送到手机" KeyPath="yes" />
+      <RegistryValue Root="HKLM" Key="Software\Classes\*\shell\DeskHubSend" Name="Icon" Type="string" Value="&quot;[INSTALLFOLDER]DeskHub.exe&quot;,0" />
+      <RegistryValue Root="HKLM" Key="Software\Classes\*\shell\DeskHubSend" Name="MultiSelectModel" Type="string" Value="Player" />
+      <RegistryValue Root="HKLM" Key="Software\Classes\*\shell\DeskHubSend\command" Type="string" Value="&quot;[INSTALLFOLDER]DeskHub.exe&quot; --send &quot;%1&quot;" />
+    </Component>
+  </Fragment>
+</Wix>

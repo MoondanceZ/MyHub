@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>桌面状态屏 · S3 Monitor</title>
+<style>
+:root{color-scheme:dark;--mint:#70f9d3;--dim:#a5aab1;--amber:#ffca75;--rose:#ff8983;--line:#a7a9ab;--bg:#0c0f11;font-family:"Segoe UI","Microsoft YaHei UI",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:white;min-height:100svh;display:grid;place-items:center}
+main{font-size:min(1vw,1.78vh,20px);width:100em;padding:0 1.85em 1em}
+header,footer,.row,.brand,.controls,button,figcaption{display:flex;align-items:center}
+header,footer,.row{justify-content:space-between}
+header{height:4.16em;padding-left:1em;border-bottom:1px solid var(--line)}
+.brand{font-size:2.36em;font-weight:680;gap:.58em;letter-spacing:-.02em}
+.brand svg{width:1.25em;color:var(--mint)}
+.meta,footer{font-size:1.5em;letter-spacing:.05em;color:#b1b4b9}
+.meta i,footer i{font-style:normal;margin:0 1.1em}
+.row{height:8.65em;padding-left:.55em}
+h1{font-size:3.95em;letter-spacing:.06em;line-height:1.2;margin:0}
+button{font:inherit;background:none;color:inherit;border:none;cursor:pointer;justify-content:center;transition:background .18s,transform .18s}
+button:focus-visible{outline:3px solid var(--mint);outline-offset:6px}
+.controls{gap:1.55em}
+.action{font-size:1.62em;font-weight:600;letter-spacing:.03em;gap:.8em;padding:0 .96em;height:2.62em;border-radius:.55em;border:1px solid #ddd;min-width:8.5em;white-space:nowrap}
+.action svg{width:1.27em;height:1.27em;flex:none}
+.action:hover{background:#ffffff12}
+.primary{background:var(--mint);color:#020c08;border:0;min-width:8.28em}
+.primary:hover{background:#9afce0}
+button:active{transform:scale(.975)}
+.faces{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.52em;padding:0 .78em 3.1em .48em}
+figure{margin:0;min-width:0}
+.dial{width:100%;aspect-ratio:1;border-radius:50%;padding:2.3%;background:linear-gradient(163deg,#454954 1%,#24272d 32%,#101113 55%,#27292d 100%);box-shadow:inset 0 2px 1px #a7a8b0,inset 0 -1px 2px #363942,0 .9em 1.75em #0009;position:relative;isolation:isolate}
+.dial:after{content:"";display:block;position:absolute;inset:2.16%;border-radius:50%;box-shadow:0 2px 1px #777b85,0 -2px 2px #16171a;pointer-events:none}
+.dial:hover{transform:translateY(-.25em)}
+.dial:active{transform:scale(.985)}
+.display{width:100%;border-radius:50%;background:black;aspect-ratio:1;display:block;overflow:hidden}
+.dial svg{display:block;width:100%;height:auto}
+svg text{font-family:"Segoe UI","Microsoft YaHei UI",sans-serif;dominant-baseline:central}
+figcaption{font-size:2.1em;font-weight:580;letter-spacing:.09em;justify-content:center;gap:.92em;margin-top:.78em}
+b{color:var(--mint);font-family:Bahnschrift,monospace;letter-spacing:.09em;font-size:1.1em}
+footer{border-top:1px solid var(--line);padding:.68em .24em 0 .24em;letter-spacing:.08em}
+#tip{letter-spacing:.04em}
+dialog{color:white;background:#101417;border:1px solid #41474b;border-radius:26px;padding:20px 25px 24px;width:min(94vw,584px);max-height:96svh;overflow:auto}
+dialog::backdrop{background:#020507de;backdrop-filter:blur(8px)}
+.dialogtop{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h2{font-size:20px;margin:0;letter-spacing:.05em}
+#close{width:40px;height:40px;border-radius:50%;background:#ffffff12}
+#close svg{width:22px}
+#detail{display:block;width:min(480px,58svh,100%);margin:16px auto;border-radius:50%;background:black;box-shadow:0 0 0 5px #25292e}
+#detail svg{display:block;width:100%}
+#detailHint{font-size:14px;color:#c0c5cb;text-align:center;margin:20px 0 14px}
+#events{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+#events button{border-radius:10px;height:42px;flex:1;min-width:64px;font-weight:550;white-space:nowrap;background:#20272b}
+#events button[aria-pressed=true]{color:var(--mint);box-shadow:inset 0 0 0 1px currentColor}
+#events button:hover,#close:hover{background:#333c41}
+[hidden]{display:none!important}
+@keyframes beat{from{opacity:.4}to{opacity:1}}
+.pulse{animation:beat 1.05s ease-in-out infinite alternate}
+@keyframes bars{0%,100%{transform:scaleY(.55)}50%{transform:scaleY(1.08)}}
+.bar{animation:bars 1.12s ease-in-out infinite;transform-box:fill-box;transform-origin:bottom}
+@keyframes done{0%{stroke-dashoffset:140}100%{stroke-dashoffset:0}}
+.done{stroke-dasharray:140;animation:done .55s ease-out}
+@media(prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+@media(max-width:840px) and (orientation:portrait), (max-width:700px){
+body{display:block}main{font-size:clamp(12px,3.7vw,17px);width:100%;padding:0 1.1em 2em}
+header{height:4em;padding:0}.brand{font-size:1.25em}.meta{font-size:.77em}.meta i{margin:0 .45em}
+.row{height:auto;align-items:flex-start;flex-direction:column;gap:1.2em;padding:1.4em 0 2em}
+h1{font-size:2.1em}.controls{width:100%;gap:.8em}.action{font-size:1em;min-width:0;flex:1;height:3em}
+.faces{display:flex;flex-direction:column;align-items:center;gap:2.3em;padding:0 0 2em}
+figure{width:min(100%,480px)}figcaption{font-size:1.35em;margin-top:.9em}
+footer{font-size:.88em;gap:10px;flex-wrap:wrap}footer i{margin:0 .3em}
+dialog{padding:16px}#events button{font-size:14px}
+}
+#preview{width:min(1040px,94vw);font-size:16px;padding:0 0 14px}
+#preview header{padding:0;height:68px;border-color:#414749}
+#preview .brand{font-size:23px}
+#preview a,#gallery a{color:#b9c4c2;text-decoration:none}
+#preview a:hover,#gallery a:hover{color:var(--mint)}
+.scene{display:grid;grid-template-columns:1.2fr 1fr;align-items:center;gap:clamp(35px,7vw,92px);padding:clamp(22px,6vh,65px) 1%}
+#watch{width:min(100%,61vh,504px);justify-self:center;padding:0}
+#watchFace{width:95.24%;display:block;aspect-ratio:1;border-radius:50%;background:#000;overflow:hidden}
+#watch:hover{transform:none}
+#preview h1{font-size:clamp(32px,4vw,50px);margin-bottom:15px}
+#preview p{color:#b4bdc2;font-size:16px;line-height:1.8;margin:0 0 30px;min-height:3.6em;max-width:22em}
+#preview .action{font-size:17px;min-height:50px}
+#preview .controls{gap:16px;flex-wrap:wrap}
+#preview label{color:#bbc4c5;display:flex;align-items:center;gap:7px;cursor:pointer}
+#preview input{accent-color:var(--mint);width:18px;height:18px}
+#preview footer{font-size:14px;border-color:#414749;line-height:1.6;flex-wrap:wrap;gap:8px}
+#watchFace .expiry{animation:expire 5s linear forwards}
+@keyframes expire{to{stroke-dashoffset:1445.13}}
+@media(max-width:740px),(orientation:portrait){
+ #preview{width:90vw}#preview header{height:58px;font-size:14px}
+ .scene{grid-template-columns:1fr;gap:24px;padding:26px 0;text-align:center}
+ #watch{width:min(86vw,46svh,504px)}
+ #preview p{margin:0 auto 16px;min-height:0}
+ #preview .controls{justify-content:center;width:auto}
+ #preview .action{flex:none}
+ #preview footer{justify-content:center}
+}
+</style>
+<main id="gallery" hidden>
+<header>
+ <div class="brand"><svg viewBox="0 0 49 40" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 25H9L12 29L20 4L29 37L35 18L39 25H47"/></svg>S3 Monitor</div>
+ <div class="meta"><a href="#load">返回负载首页</a></div>
+</header>
+<div class="row"><h1>桌面状态屏</h1><div class="controls"><button id="complete" class="action"></button><button id="play" class="action primary"></button></div></div>
+<div class="faces"></div>
+<footer><span>电脑快照<i>/</i>会话模拟</span><span id="tip" aria-live="polite">点击设备查看详情</span></footer>
+</main>
+<dialog aria-labelledby="title">
+ <div class="dialogtop"><h2 id="title"></h2><button id="close" aria-label="关闭"><svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6L18 18M18 6L6 18"/></svg></button></div>
+ <div id="detail"></div><p id="detailHint"></p><div id="events"></div>
+</dialog>
+<main id="preview">
+<header><div class="brand"><svg viewBox="0 0 49 40" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 25H9L12 29L20 4L29 37L35 18L39 25H47"/></svg>S3 Monitor</div><a href="#gallery">三款对比</a></header>
+<section class="scene">
+<button id="watch" class="dial" aria-label="查看会话"><span id="watchFace"></span></button>
+<div><h1 id="heading">系统负载</h1><p id="note" aria-live="polite"></p>
+<div class="controls"><button id="simulate" class="action primary"></button>
+<label><input id="sound" type="checkbox" checked>提示音</label></div></div>
+</section>
+<footer><span>电脑快照 · 会话模拟</span><span>480 × 480　/　AMOLED</span></footer>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const mint='#70f9d3',muted='#acb0b8',white='#fafafa',amber='#ffca75',rose='#ff8983';
+const labels=['系统负载','会话总览','专注计时'];
+const events=['工作中','待确认','已完成','失败'], colors=[mint,amber,mint,rose];
+// Only the clock and PC readings come from the local snapshot. All sessions are examples.
+const samples=[7.7,11,10.4,8.4,8.3,18.2,7.5,21,14.1,17.6,24.9,20.4,25];
+let state=0,step=0,auto=false,sequence=null,started=Date.now(),elapsed=272,opened=-1;
+const dialog=$('dialog');
+function icon(d,fill=false){return '<svg viewBox="0 0 32 32" fill="'+(fill?'currentColor':'none')+'" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="'+d+'"/></svg>'}
+const bell=icon('M13 5A9 9 0 0 0 7 14Q7 20 3 24Q3 25 5 25H27Q29 25 29 24Q25 20 25 14A9 9 0 0 0 19 5A3 3 0 0 0 13 5ZM13 29Q16 32 19 29');
+const play=icon('M7 5Q7 2 10 4L27 15Q29 16 27 17L10 28Q7 30 7 27Z',true);
+const reset=icon('M6 12A11 11 0 1 1 6 21M6 4V12H14');
+const pause=icon('M8 5H13V27H8ZM20 5H25V27H20Z',true);
+const wrap=body=>'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" aria-hidden="true">'+body+'</svg>';
+const text=(x,y,s,n,fill=white,w=550,a='middle',extra='')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+a+'" font-size="'+n+'" font-weight="'+w+'" fill="'+fill+'" '+extra+'>'+s+'</text>';
+const circle=(x,y,r,col,cls='')=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+col+'" class="'+cls+'"/>';
+const path=(d,color,width,extra='')=>'<path d="'+d+'" fill="none" stroke="'+color+'" stroke-width="'+width+'" stroke-linecap="round" stroke-linejoin="round" '+extra+'/>';
+const marker=(x,y,st,r=11)=>st===2?circle(x,y,r,mint)+path('M'+(x-r*.47)+' '+y+'l'+r*.34+' '+r*.36+' '+r*.63+' -'+r*.73,'#00291d',r*.2):circle(x,y,r,colors[st]||muted,st===0?'pulse':'');
+// Condensed instrument digits, in a common 52 x 100 grid.
+const tracks=[
+'M15 6H37Q46 6 46 15V85Q46 94 37 94H15Q6 94 6 85V15Q6 6 15 6Z',
+'M9 22L26 6V94M10 94H42',
+'M6 23V15Q6 6 15 6H37Q46 6 46 15V30Q46 36 40 42L11 69Q6 74 6 81V94H46',
+'M6 6H37Q46 6 46 15V38Q46 49 33 49H17M33 49Q46 49 46 61V85Q46 94 37 94H6',
+'M38 94V6H33L5 59V67H48',
+'M46 6H6V47L18 42H36Q46 42 46 52V85Q46 94 36 94H15Q6 94 6 85V80',
+'M45 8L36 6H15Q6 6 6 15V85Q6 94 15 94H37Q46 94 46 85V54Q46 45 37 45H6',
+'M5 6H47V15L17 94',
+'M16 49Q6 49 6 39V15Q6 6 15 6H37Q46 6 46 15V39Q46 49 36 49H16Q6 49 6 59V85Q6 94 15 94H37Q46 94 46 85V59Q46 49 36 49',
+'M6 92L15 94H37Q46 94 46 85V15Q46 6 37 6H15Q6 6 6 15V45Q6 54 15 54H46'];
+function digits(str,y,h,w,col=white){
+ let out='',x=0;
+ for(const d of str){
+  let shape=d===':'?circle(7,32,7,col)+circle(7,68,7,col):d==='%'?path('M6 94L56 6',col,8)+[0,1].map(i=>'<rect x="'+(4+34*i)+'" y="'+(4+53*i)+'" width="19" height="38" rx="6" fill="none" stroke="'+col+'" stroke-width="8"/>').join(''):path(tracks[+d],col,12);
+  out+='<g transform="translate('+x+' 0)">'+shape+'</g>';x+=(d===':'?14:d==='%'?62:52)+15
+ }
+ return '<g transform="translate('+(240-w/2)+' '+(y-h/2)+') scale('+w/(x-15)+' '+h/100+')">'+out+'</g>'
+}
+const spark=samples.map((v,i)=>[45+i*390/(samples.length-1),295-v*1.47]);
+function system(detail,footer){
+ let s=path('M31 226A209 198 0 0 1 449 226','#282b2e',16)
+ +path('M31 226A209 198 0 0 1 92.21 85.99',mint,16)
+ +text(240,94,'CPU',38,white,620)+digits('25%',185,100,195)
+ +path('M'+spark.map(p=>p.join(' ')).join('L'),mint,4)+spark.map(p=>circle(...p,3.5,mint)).join('')
+ +text(147,326,'GPU',26,muted)+text(332,326,'RAM',26,muted)
+ +path('M240 326V379','#343539',1.5)
+ +'<g transform="translate(-93 0)">'+digits('5%',367,33,52)+'</g><g transform="translate(92 0)">'+digits('89%',367,33,78)+'</g>';
+ if(footer)return s+footer;
+ if(detail)return s+text(240,419,'CPU 54°C  ·  GPU 46°C',22,muted);
+ return s+(state===0?marker(180,426,0,8)+text(257,425,'2 个任务',25):marker(136,420,state,10)+text(257,419,'Codex '+events[state],26,colors[state]))
+}
+function sessions(detail){
+ let s=text(240,68,'09:29',54,white,640,'middle','style="font-family:Cascadia Mono,Consolas,monospace"');
+ ['Codex','Antigravity','ChatGPT'].forEach((name,i)=>{
+  let y=164+i*72,st=i===0?state:i===1?0:4;
+  s+=marker(64,y,st,11)+text(95,y-2,name,38,white,630,'start')+text(431,y,events[st]||'空闲',28,colors[st]||muted,550,'end')
+ });
+ return s+(detail?text(240,386,state===0?'2 个任务进行中':'1 个任务进行中',24,muted):text(240,386,'CPU  25%     RAM  89%',24,muted,550,'middle','letter-spacing="1"'))
+}
+function time(){
+ let sec=elapsed+(state===0?Math.max(0,Math.floor((Date.now()-started)/1000)):0);
+ return [Math.floor(sec/60),sec%60].map(n=>String(n).padStart(2,'0')).join(':')
+}
+function focus(){
+ let clock=time();
+ if(state===0)return '<rect x="187" y="56" width="106" height="72" rx="16" fill="none" stroke="'+mint+'" stroke-width="6"/>'
+ +path('M209 78L229 92L209 106M242 107H260',mint,6)+text(240,162,'Codex',40,white,620)
+ +'<g class="elapsed">'+digits(clock,247,80,clock.length>5?320:288)+'</g>'+text(240,328,'正在编译固件',32,white,500,'middle','letter-spacing="2"')
+ +[12,18,23,30,37,40,27,18,12,11,12,16,21].map((n,i)=>'<rect class="bar" x="'+(129+i*17.8)+'" y="'+(406-n)+'" width="8" height="'+n+'" rx="2" fill="'+mint+'" style="animation-delay:-'+i*.19+'s"/>').join('');
+ let color=colors[state];
+ let sym=state===1?path('M220 100V148M260 100V148',color,12):state===2?path('M200 124L228 152L283 95',color,12,'class="done"'):path('M213 97L267 151M267 97L213 151',color,11);
+ return '<circle cx="240" cy="124" r="73" stroke="'+color+'" stroke-width="6" fill="'+color+'" fill-opacity=".08"/>'+sym
+ +text(240,241,'Codex',34,muted,550)+text(240,304,['','等待确认','任务完成','编译失败'][state],54,color,650)
+ +text(240,375,['','需要你的确认','固件编译','查看构建日志'][state]+'  ·  '+clock,25)
+}
+const draw=[system,sessions,focus];
+$('.faces').innerHTML=labels.map((name,i)=>'<figure><button class="dial" aria-label="查看'+name+'详情"><span class="display"></span></button><figcaption><b>0'+(i+1)+'</b>'+name+'</figcaption></figure>').join('');
+const faces=[...document.querySelectorAll('.display')];
+function refreshDetail(){
+ if(opened<0)return;
+ $('#detail').innerHTML=wrap(draw[opened](true));
+ $('#detailHint').textContent=['09:29 快照 · Ryzen 5 5600 / RX 560 / 32 GB','模拟 Codex 状态，其他会话继续显示','模拟 Codex 会话 · 固件编译'][opened];
+ $('#events').hidden=opened===0;
+ document.querySelectorAll('#events button').forEach((btn,i)=>btn.setAttribute('aria-pressed',i===state))
+}
+function paint(){
+ faces.forEach((face,i)=>face.innerHTML=wrap(draw[i](false)));
+ $('#complete').innerHTML=state===0?bell+'模拟完成':reset+'重新开始';
+ $('#play').innerHTML=auto?pause+'停止演示':play+'自动演示';
+ $('#play').setAttribute('aria-pressed',auto);
+ $('#tip').textContent=(auto?'自动演示 · ':'')+(state===0?(auto?'Codex 工作中':'点击设备查看详情'):'Codex '+events[state]);
+ refreshDetail()
+}
+function change(next){
+ if(state===0)elapsed+=Math.max(0,Math.floor((Date.now()-started)/1000));
+ if(next===0){started=Date.now();if(state!==1)elapsed=272}
+ state=next;paint()
+}
+function stop(){auto=false;clearInterval(sequence)}
+$('#play').onclick=()=>{
+ if(auto){stop();paint();return}
+ auto=true;step=0;change(0);
+ const cycle=[0,1,0,2,0,3];
+ sequence=setInterval(()=>{step=(step+1)%cycle.length;change(cycle[step])},3300)
+};
+$('#complete').onclick=()=>{stop();change(state===0?2:0)};
+$('#events').innerHTML=events.map((e,i)=>'<button aria-pressed="false">'+e+'</button>').join('');
+document.querySelectorAll('#events button').forEach((btn,i)=>btn.onclick=()=>{stop();change(i)});
+faces.forEach((f,i)=>f.parentElement.onclick=()=>{
+ stop();opened=i;$('#title').textContent='0'+(i+1)+'  '+labels[i];paint();dialog.showModal()
+});
+$('#close').onclick=()=>dialog.close();
+dialog.onclick=e=>{if(e.target===dialog){let box=dialog.getBoundingClientRect();if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)dialog.close()}};
+dialog.onclose=()=>{opened=-1};
+setInterval(()=>{
+ if(state!==0||document.hidden)return;
+ const clock=time();
+ document.querySelectorAll('.elapsed').forEach(g=>g.innerHTML=digits(clock,247,80,clock.length>5?320:288))
+},1000);
+paint()
+
+// The default one-device demo never connects to the PC or any AI service.
+let mode='load',finished=false,unread=false,timeoutId,audio;
+function completion(){
+ const arc='<circle cx="240" cy="240" r="230" transform="rotate(-90 240 240)" fill="none" stroke="'+mint+'" stroke-width="5" stroke-dasharray="1445.13" class="expiry"/>';
+ return arc+circle(240,116,65,'#0a211c')+path('M206 115L230 139L275 93',mint,11,'class="done"')
+ +text(240,222,'Codex',36,white,620)+text(240,286,'任务完成',54,mint,660)
+ +text(240,354,'固件编译  ·  04:32',28)+text(240,406,'轻触查看',22,muted)
+}
+function homeScreen(){
+ if(unread)return system(false,marker(146,421,2,12)+text(257,420,'1 条完成提醒',26,mint));
+ const count=finished?1:2;
+ return system(false,marker(146,423,0,8)+text(256,422,count+' 个任务运行中',25))
+}
+function taskList(){
+ let rows=text(240,76,'会话总览',33);
+ ['Codex','Antigravity','ChatGPT'].forEach((name,i)=>{
+   const n=(i===0&&finished)?2:i<2?0:4,y=166+70*i;
+   rows+=marker(60,y,n)+text(87,y,name,36,white,620,'start')+text(426,y,events[n]||'空闲',27,colors[n]||muted,550,'end')
+ });
+ return rows+text(240,389,'轻触返回负载',24,muted)
+}
+function renderWatch(){
+ const alert=mode==='alert',list=mode==='list';
+ $('#watchFace').innerHTML=wrap(alert?completion():list?taskList():homeScreen());
+ $('#watch').setAttribute('aria-label',list?'返回系统负载':'查看会话总览');
+ $('#heading').textContent=alert?'任务完成':list?'会话总览':'系统负载';
+ $('#note').textContent=alert?'5 秒后自动返回负载页。轻触设备可直接查看会话。':list?'轻触设备返回负载页。已查看的提醒会自动清除。':unread?'Codex 已完成，Antigravity 还在工作。轻触设备查看会话，清除未读提醒。':finished?'已读。Antigravity 还在工作，轻触设备可查看会话。':'Codex 和 Antigravity 正在工作。模拟一次 Codex 完成任务，看看设备如何提醒你。';
+ $('#simulate').innerHTML=finished?reset+'重新演示':bell+'模拟完成';
+}
+async function chime(){
+ if(!$('#sound').checked)return;
+ try{
+   audio??=new AudioContext();
+   if(audio.state==='suspended')await audio.resume();
+   if(mode!=='alert'||!$('#sound').checked)return;
+   for(const [offset,hz] of [[0,659.25],[.135,987.77]]){
+     const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+offset;
+     o.frequency.value=hz;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.065,t+.014);
+     g.gain.exponentialRampToValueAtTime(.0001,t+.43);
+     o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+.45)
+   }
+ }catch{$('#sound').checked=false;$('#note').textContent+=' 当前浏览器无法播放提示音。'}
+}
+function resolveTask(){
+ clearTimeout(timeoutId);finished=unread=true;mode='alert';renderWatch();chime();
+ timeoutId=setTimeout(()=>{mode='load';renderWatch()},5000)
+}
+$('#simulate').onclick=()=>{
+ if(!finished){resolveTask();return}
+ clearTimeout(timeoutId);finished=unread=false;mode='load';renderWatch()
+};
+$('#watch').onclick=()=>{
+ clearTimeout(timeoutId);mode=mode==='list'?'load':'list';unread=false;renderWatch()
+};
+function route(){
+ const gallery=location.hash==='#gallery';
+ $('#gallery').hidden=!gallery;$('#preview').hidden=gallery;
+ if(gallery&&mode==='alert'){clearTimeout(timeoutId);mode='load'}
+ if(!gallery){stop();paint();renderWatch()}
+}
+window.addEventListener('hashchange',route);
+route()
+</script></html>

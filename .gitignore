@@ -1,0 +1,39 @@
+# OS / Editor / Local Agent State
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+.orca/
+*.user
+*.suo
+
+# .NET / C# / Native builds
+**/bin/
+**/obj/
+**/out/
+**/*.msi
+**/*.exe
+**/*.pdb
+
+# Flutter / Android
+MobileHub/build/
+MobileHub/.dart_tool/
+MobileHub/.flutter-plugins
+MobileHub/.flutter-plugins-dependencies
+MobileHub/android/.gradle/
+MobileHub/android/local.properties
+MobileHub/android/key.properties
+**/*.apk
+**/*.aab
+**/*.jks
+**/*.keystore
+
+# Runtime data & secrets (never commit!)
+**/data/*.db
+**/data/*.db-wal
+**/data/*.db-shm
+**/*.key
+**/*.pem
+.env
+.env.*

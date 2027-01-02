@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <_ExplicitVersion Condition="'$(Version)' != ''">true</_ExplicitVersion>
+  </PropertyGroup>
+</Project>

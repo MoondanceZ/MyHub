@@ -1,0 +1,1185 @@
+.app { width:100%; height:100%; position:relative; display:flex; flex-direction:column; background:#f6faff; color:#102543; font-family:"Microsoft YaHei UI"; font-size:16px; user-select:none; }
+.selectable,input,textarea { user-select:text; }
+.row { display:flex; flex-direction:row; align-items:center; }
+.col { display:flex; flex-direction:column; }
+.center { display:flex; justify-content:center; align-items:center; }
+.split { justify-content:space-between; }
+.stretch { align-items:stretch; }
+.grow { flex:1; min-width:0; min-height:0; }
+.gap { gap:16px; }
+.click { cursor:pointer; }
+.bold,.status { font-weight:600; }
+.dim { color:#5f7391; }
+.small { font-size:15px; }
+.note { font-size:13px; line-height:21px; }
+.caption,.footer { background:#e6f1ff; }
+.caption { height:50px; border-bottom:1px solid #cdddf5; }
+.drag { height:100%; padding-left:21px; gap:13px; }
+.brand { font-family:"Segoe UI"; font-weight:700; font-size:23px; }
+.separator { height:21px; width:1px; background:#ccdcf3; }
+.win { width:50px; height:100%; }
+.win:hover,.navItem:hover { background:#d8eaff; }
+.close:hover { background:#ffbac0; }
+.workspace { align-items:stretch; }
+.sidebar { width:199px; background:linear-gradient(180deg,#e6f2ff,#dfedfc); padding:12px 10px 11px; gap:4px; }
+.navItem { height:48px; gap:9px; padding:0 11px; border-radius:11px; font-size:16px; white-space:nowrap; }
+.navItem .dot { width:8px;height:8px; }
+.navItem.selected { color:#0056d9; font-weight:700; background:#cce4ff; }
+.divider { height:1px; background:#cdddf4; }
+.footer { border-top:1px solid #cbdcf4; height:41px; padding:0 22px; font-size:14px; gap:21px; }
+.status { gap:9px; }
+.dot { width:10px; height:10px; border-radius:5px; }
+.content { padding:11px; gap:12px; }
+.h2 { font-size:22px; font-weight:700; }
+.button { border:1px solid #c9daf7; border-radius:11px; height:42px; padding:0 16px; gap:9px; }
+.sectionTabs { height:36px; padding:2px; background:#eef4ff; border-radius:10px; }
+.deviceTab { height:32px; color:#506996; border-radius:8px; }
+.deviceTab.selected { background:#ffffff; color:#125cec; font-weight:500; box-shadow:0 1px 4px #25467522; }
+.adjust { width:38px; height:32px; color:#125cec; font-size:20px; background:#eef4ff; border-radius:8px; }
+.adjust:hover,.deviceTab:hover { background:#dfeaff; }
+.previewChoice { height:48px; }
+.button:hover { background:#dcecff; border-color:#87b4ff; }
+.card { border-radius:12px; border:1px solid #cbdcf7; background:#ffffff; }
+.card.click:hover { border-color:#85b2ff; }
+.pad { padding:19px; }
+.metrics { gap:16px; height:98px; }
+.metric { height:100%; padding:15px; gap:15px; }
+.tile { width:60px; height:60px; border-radius:13px; }
+.tile0 { background:#e3eeff; }
+.tile1 { background:#f1eaff; }
+.tile2 { background:#e1f8f6; }
+.numbers { gap:2px; }
+.percent { font-family:"Segoe UI"; font-size:30px; font-weight:700; }
+.chart { padding-top:9px; }
+.sectionTitle { height:34px; margin-bottom:8px; }
+.link { color:#1264fc; gap:5px; font-size:15px; padding:6px; }
+.link:hover { background:#f2f7ff; border-radius:8px; }
+.task { gap:13px; max-height:82px; }
+.ruled { border-bottom:1px solid #dee7f5; }
+.logo { width:45px; height:45px; border-radius:12px; position:relative; flex-shrink:0; }
+.subLogoBadge { position:absolute; right:-3px; bottom:-3px; width:20px; height:20px; border-radius:6px; background:#ffffff; border:1px solid #d5e2f5; box-shadow:0 2px 5px #0c254026; }
+.tool0,.tool2 { background:#eef4ff; }
+.tool1 { background:#f2f3ff; }
+.tool3 { background:#dffaf2; }
+.tasktext { gap:4px; }
+.taskName { font-family:"Segoe UI"; font-weight:700; font-size:18px; }
+.task .status { width:92px; font-weight:400; }
+.time { width:62px; text-align:right; }
+.device { width:32%; padding:16px 14px; }
+.watchGroup { gap:12px; }
+.previewTabs { padding:3px; background:#f0f5fd; border-radius:10px; }
+.dial { width:208px; height:208px; position:relative; border-radius:104px; border:4px solid #33393e; background:#000000; box-shadow:0 6px 16px #0c254035; }
+.deviceLabel { font-size:15px; font-family:"Segoe UI"; font-weight:600; color:#45618a; }
+.battery { gap:12px; }
+.light { color:#125cec; background:#e4efff; border-color:#8cb6fe; min-width:94px; }
+.manage { margin:5px 34px 7px; }
+.audioStrip { height:98px; gap:16px; }
+.route { gap:9px; }
+.route .row { gap:10px; }
+.stripWave { padding-top:6px; }
+.sideBridge { width:35%; }
+.upper { height:47%; }
+.channel { height:65px; border:1px solid #cadcf9; border-radius:12px; gap:15px; }
+.pairing { gap:7px; }
+.talk { height:50px; background:#1a60fa; border-radius:12px; gap:14px; cursor:pointer; }
+.talk:hover { background:#1156ea; }
+.talk.live { background:#009e81; }
+.talk.disabled { background:#a4b3ca; }
+.talkText { font-weight:700; font-size:20px; color:#ffffff; }
+.entry { height:50px; }
+.deviceControls .entry { height:46px; }
+.connection { overflow:hidden; }
+.connection .entry { height:44px; }
+.transferActions { height:46px; gap:4px; }
+.transferActions .link { padding:6px 4px; white-space:nowrap; }
+.transferList { overflow:hidden; }
+.transferRow { gap:10px; max-height:52px; }
+.transferInfo { gap:8px; }
+.transferName { font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.transferMeta { flex-shrink:0; white-space:nowrap; }
+.transferProgress { gap:4px; }
+.transferTrack { height:4px; border-radius:2px; background:#e3eeff; overflow:hidden; }
+.bridgeIssue { white-space:normal; max-height:42px; overflow:hidden; }
+.volume { gap:12px; }
+.volumeValue { width:50px; text-align:right; }
+.hint { margin-top:8px; white-space:normal; }
+
+.receiver { height:50px;border-radius:12px;background:#eaf2ff;color:#165edc;gap:12px;font-size:18px; }
+.receiver.live { color:white;background:#009e81; }
+.receiver.off { color:#66809d;background:#eff3fa; }
+.error { color:#c44320; }
+.startupRow { height:72px; }
+.startupControl { gap:14px; }
+.monitorRight { width:36%; }
+.thermals { height:47%; }
+.sensor { height:45px; gap:10px; border-radius:8px; padding:0 6px; }
+.compactSensor { height:38px; }
+.sensor.click:hover,.sensorSelected { background:#eff6ff; }
+.sensorValue { font-size:16px; font-family:"Segoe UI"; font-weight:600; }
+.monitorReading { font-family:"Segoe UI"; font-size:32px; font-weight:700; }
+.summary { font-weight:600; font-size:17px; padding-left:10px; }
+.quickStats { gap:10px; color:#45618a; }
+.quickStats:hover { color:#145cdf; }
+.picked { border-color:#76aaff; background:#fafdff; }
+.monitorTitle { gap:9px; }
+.sources { gap:10px; }
+.sourceCard { height:89px; gap:8px; padding:8px; }
+.sourceCard .logo { width:39px; height:39px; border-radius:10px; }
+.sourceCard .taskName { font-size:16px; }
+.sourceCard .status { font-size:12px; gap:5px; font-weight:400; color:#5f7391; }
+.sourceCard .dot { width:7px; height:7px; }
+.appIcon { background:#edf4ff; }
+.sessionName { gap:10px; }
+.sessionClock { width:108px; text-align:right; }
+.pager { height:39px; gap:13px; }
+.quotaBar { gap:14px; }
+.quotaValue { font-size:14px; color:#1666ce; font-weight:600; }
+.screenDim { color:#a0b6cd; }
+.assistantField { gap:5px; }
+.assistantGuide { padding:13px 15px; background:#f3f8ff; border-radius:10px; }
+.assistantRow { gap:10px; }
+.assistantState { gap:6px; }
+.assistantState .dot { width:8px; height:8px; border-radius:4px; }
+.assistantIcon { width:35px; height:35px; border-radius:10px; background:#ecf4ff; }
+.assistantBtn { height:38px; border-radius:9px; padding:0 13px; font-size:15px; font-weight:500; flex-shrink:0; white-space:nowrap; }
+.assistantBtn.light:hover { background:#dcecff; }
+.assistantMuted { background:#eef3fa; color:#869bb7; }
+.assistantPrimary { background:#1965f9; color:#ffffff; }
+.assistantPrimary:hover { background:#0e52dd; }
+.assistantLink,.assistantDisabled { padding:0 3px; color:#165fea; font-size:14px; flex-shrink:0; white-space:nowrap; }
+.assistantLink:hover { color:#0b439b; }
+.assistantDisabled { color:#9caec7; }
+.trialStop { background:#d94553; color:#ffffff; }
+.trialStop:hover { background:#c13846; }
+.trialSpace { width:12px; }
+.trialButtons { gap:10px; height:40px; }
+.trialStage { gap:17px; background:#f4f8ff; padding:12px; border-radius:14px; }
+.trialAvatar { background:#e1edff; width:65px; height:65px; border-radius:33px; }
+.questionText { white-space:normal; text-align:center; line-height:21px; }
+.trialCaption { font-size:17px; font-weight:600; text-align:center; white-space:normal; line-height:25px; }
+
+.syncBody { padding-top:4px; gap:12px; }
+.syncIntro { gap:13px; }
+.syncTitle { gap:4px; }
+.syncIcon { width:50px; height:50px; border-radius:14px; background:#e6f0ff; }
+.syncHeading { font-size:20px; font-weight:700; }
+.syncConfig { padding:14px 18px; border-radius:12px; background:#f4f8ff; }
+.syncLabel { height:38px; }
+.syncField { height:52px; gap:10px; border-top:1px solid #e0eaf9; }
+.syncSteps { gap:10px; height:30px; }
+.syncStep { gap:7px; }
+.stepNumber { width:24px; height:24px; border-radius:12px; color:#607898; background:#eaf0f9; font-weight:600; font-size:14px; }
+.stepNumber.active { background:#1965f9; color:#ffffff; }
+.stepNumber.complete { background:#dcf8ee; color:#00886d; }
+.stepLine { height:1px; background:#ceddf3; }
+.syncFlow { gap:14px; }
+.syncHint { text-align:center; white-space:normal; }
+.syncActions { gap:10px; height:44px; }
+.syncActions .assistantBtn { height:44px; }
+.syncFoot { gap:4px; }
+.syncFoot .note { white-space:normal; }
+.syncBody.compact { gap:9px; }
+.compact .syncConfig { padding:6px 14px; }
+.compact .syncField { height:34px; }
+.compact .syncLabel { height:33px; }
+.compact .syncFlow { gap:9px; }
+.compact .syncFoot { gap:0px; }
+
+.navBadge { height:20px; min-width:20px; padding:0 6px; border-radius:10px; background:#1965f9; color:#ffffff; font-size:12px; font-weight:600; }
+.navBat { height:20px; padding:0 5px; border-radius:10px; background:#dffaf2; color:#059669; font-size:11px; font-weight:600; flex-shrink:0; }
+.navBat.low { background:#fff4df; color:#d97706; }
+.navBat.critical { background:#fee2e2; color:#dc2626; }
+.navDots { gap:4px; }
+.batCard { width:100%; padding:9px 12px; border-radius:10px; background:#f2f7ff; border:1px solid #d5e3f8; gap:6px; }
+.batBar { height:6px; border-radius:3px; background:#d7e3f4; overflow:hidden; }
+.batFill { height:100%; border-radius:3px; background:#08bc73; }
+.batFill.low { background:#f59e0b; }
+.batFill.critical { background:#ef4444; }
+.hwTab { height:34px; gap:7px; padding:0 10px; border-radius:8px; color:#506996; }
+.hwTab:hover { background:#dfeaff; }
+.hwTab.selected { background:#ffffff; color:#125cec; font-weight:500; box-shadow:0 1px 4px #25467522; }
+.sessionFilter { gap:10px; margin-bottom:8px; }
+.filterChip { height:34px; padding:0 12px; border-radius:9px; border:1px solid #c9daf7; background:#f2f7ff; color:#3d5882; font-size:14px; font-weight:500; gap:6px; }
+.filterChip:hover { background:#e2eeff; }
+.filterChip.active { border-color:#1965f9; background:#e4efff; color:#125cec; font-weight:500; }
+.copyChip { height:28px; padding:0 10px; border-radius:7px; border:1px solid #d1e0f7; background:#f4f8ff; color:#165fea; font-size:13px; }
+.copyChip:hover { background:#e2eeff; }
+.trialHistory { width:100%; gap:6px; padding:8px 10px; border-radius:10px; background:#edf4ff; }
+.trialTurn { font-size:13px; line-height:19px; white-space:normal; }
+.themeTabs { width:300px; }
+
+.clipCapsule { padding:9px 14px; gap:10px; }
+.clipRow { gap:8px; align-items:center; }
+.clipTag { height:24px; padding:0 9px; border-radius:7px; background:#e4efff; color:#125cec; font-size:12px; font-weight:600; flex-shrink:0; }
+.clipTag.phone { background:#dffaf2; color:#00886d; }
+.clipPreview { font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.clipDrawer { margin-top:8px; padding-top:8px; border-top:1px solid #e4edf9; gap:6px; }
+.clipDrawerFoot { padding:4px 4px 0; align-items:center; gap:8px; }
+.clipItem { padding:6px 10px; border-radius:9px; background:#f3f7ff; gap:8px; }
+.clipBtn { height:30px; min-width:58px; padding:0 12px; border-radius:8px; border:1px solid #d1e0f7; background:#f4f8ff; color:#165fea; font-size:13px; font-weight:500; flex-shrink:0; }
+.clipBtn:hover { background:#e2eeff; }
+.sendPill { height:30px; min-width:58px; padding:0 12px; border-radius:8px; border:1px solid #1965f9; background:#1965f9; color:#ffffff; font-size:13px; font-weight:500; flex-shrink:0; }
+.sendPill:hover { background:#1154db; border-color:#1154db; }
+.transferComposer { padding:10px 14px; gap:8px; }
+.transferDock { gap:10px; }
+.dockTile { flex:1; height:52px; border-radius:11px; background:#f2f7ff; border:1px solid #dce7f8; gap:4px; font-size:13px; font-weight:500; color:#1e355a; }
+.dockTile:hover { background:#e6f0ff; border-color:#8cb6ff; }
+.composerRow { gap:8px; }
+.chatFeed { gap:8px; padding:4px 8px 6px 2px; }
+.chatLoadHint { padding:6px 0 8px; font-size:12px; color:#697e9d; }
+.chatStreamCard { min-height:0; overflow:hidden; }
+.chatRow { width:100%; gap:3px; flex-shrink:0; }
+.chatRow.me { align-items:flex-end; }
+.chatRow.peer { align-items:flex-start; }
+.chatMeta { font-size:12px; color:#697e9d; padding:0 4px; gap:8px; }
+.chatBubble { max-width:78%; padding:8px 12px; border-radius:12px; border:1px solid #d9e5f7; background:#f6f9ff; gap:10px; overflow:hidden; }
+.chatFileBody { gap:10px; align-items:center; }
+.chatImgPreviewArea { flex:1; min-width:0; gap:10px; align-items:center; border-radius:9px; padding:2px 6px 2px 2px; margin:-2px -6px -2px -2px; }
+.chatImgPreviewArea:hover { background:#e6f0ff; }
+.chatFileInfo { flex:1; min-width:0; overflow:hidden; gap:2px; }
+.chatFileName { font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.chatBubble.meText { background:#1965f9; border-color:#1965f9; color:#ffffff; }
+.chatBubble.meCard { background:#eef4ff; border-color:#c6dbff; }
+.chatText { flex:1; min-width:0; font-size:14px; line-height:20px; white-space:normal; }
+.chatActions { gap:8px; flex-shrink:0; white-space:nowrap; }
+.chatLinkLight { color:#dbeaff; font-size:12px; }
+.chatLinkLight:hover { color:#ffffff; }
+.chatSelectRow { width:100%; gap:10px; align-items:center; padding:4px 6px; border-radius:10px; flex-shrink:0; }
+.chatSelectRow:hover { background:#edf4ff; }
+.chatSelectRow.selected { background:#e4efff; }
+.chatBubble.selected { border-color:#1965f9; }
+.multiSelectBar { gap:8px; padding:8px 12px; margin-bottom:8px; border-radius:10px; border:1px solid #c6dbff; background:#eef5ff; align-items:center; flex-wrap:wrap; }
+.dangerPill { height:30px; padding:0 12px; border-radius:8px; background:#dc2626; border:1px solid #dc2626; color:#ffffff; font-size:12px; font-weight:500; white-space:nowrap; }
+.dangerPill:hover { background:#b91c1c; border-color:#b91c1c; }
+.dangerPill.disabled, .clipBtn.disabled { opacity:0.45; }
+.transferToast { height:26px; padding:0 10px; border-radius:8px; background:#dffaf2; color:#00886d; font-size:12px; font-weight:600; white-space:nowrap; }
+.ctxBackdrop { position:absolute; top:0; left:0; right:0; bottom:0; z-index:900; }
+.ctxMenu { position:absolute; z-index:910; padding:6px; gap:2px; border-radius:11px; border:1px solid #c9daf7; background:#ffffff; box-shadow:0 10px 28px #0c25402b; }
+.ctxItem { height:34px; padding:0 11px; border-radius:8px; gap:8px; font-size:13px; color:#142844; align-items:center; }
+.ctxItem:hover { background:#edf4ff; color:#125cec; }
+.ctxItem.danger { color:#dc2626; }
+.ctxItem.danger:hover { background:#fef2f2; color:#b91c1c; }
+.ctxSep { height:1px; background:#e2ebf8; margin:3px 6px; }
+.modalBackdrop { position:absolute; top:0; left:0; right:0; bottom:0; z-index:920; background:#0c182c59; }
+.modalCloseBtn { width:30px; height:30px; border-radius:8px; border:1px solid #d1e0f7; background:#f4f8ff; flex-shrink:0; }
+.modalCloseBtn:hover { background:#e2eeff; border-color:#8cb6fe; }
+.confirmDialog { width:440px; padding:18px 20px; gap:12px; border-radius:14px; border:1px solid #c9daf7; background:#ffffff; box-shadow:0 16px 40px #0c254042; }
+.confirmDesc { font-size:14px; line-height:21px; color:#45618a; white-space:normal; }
+
+.deviceBar { gap:8px; margin-bottom:8px; flex-wrap:wrap; }
+.devicePill { height:30px; padding:0 11px; border-radius:15px; border:1px solid #c9daf7; background:#f2f7ff; color:#3d5882; font-size:13px; font-weight:500; gap:6px; }
+.devicePill:hover { background:#e2eeff; }
+.devicePill.active { border-color:#1965f9; background:#1965f9; color:#ffffff; font-weight:500; }
+.devicePill.offline { opacity:0.62; }
+.devDot { width:7px; height:7px; border-radius:4px; flex-shrink:0; }
+.devDot.on { background:#10b981; }
+.devDot.off { background:#94a3b8; }
+
+.targetRow { gap:8px; align-items:center; flex-wrap:wrap; padding-bottom:6px; border-bottom:1px solid #e4edf9; }
+.targetChip { height:26px; padding:0 10px; border-radius:7px; border:1px solid #d1e0f7; background:#f4f8ff; color:#3d5882; font-size:12px; font-weight:500; gap:4px; }
+.targetChip:hover { background:#e2eeff; }
+.targetChip.active { border-color:#1965f9; background:#e4efff; color:#125cec; font-weight:500; }
+.targetChip.allActive { border-color:#10b981; background:#dffaf2; color:#00886d; font-weight:500; }
+
+.pickerModal { padding:14px 16px; gap:10px; border-color:#1965f9; background:#f7faff; }
+.pickerHeader { gap:8px; align-items:center; }
+.pickerTag { height:22px; padding:0 8px; border-radius:6px; background:#e4efff; color:#125cec; font-size:11px; font-weight:600; }
+.pickerFileBox { padding:8px 10px; border-radius:9px; background:#edf4ff; gap:10px; align-items:center; }
+.pickerDevList { gap:6px; }
+.pickerDevRow { padding:8px 12px; border-radius:9px; border:1px solid #d4e2f8; background:#ffffff; gap:8px; align-items:center; }
+.pickerDevRow:hover { border-color:#78a9ff; background:#f4f8ff; }
+.pickerDevRow.selected { border-color:#1965f9; background:#edf4ff; }
+.pickerDevRow.offline { opacity:0.55; }
+.pickerCheck { width:18px; height:18px; border-radius:5px; border:1.5px solid #9db4d8; background:#ffffff; color:#ffffff; font-size:12px; font-weight:700; flex-shrink:0; }
+.pickerCheck.checked { border-color:#1965f9; background:#1965f9; }
+.pickerFooter { gap:8px; align-items:center; padding-top:4px; }
+.pastePreviewBox { padding:10px 12px; border-radius:10px; background:#edf4ff; gap:12px; align-items:center; }
+.pasteImgThumb { width:112px; height:72px; border-radius:8px; overflow:hidden; border:1px solid #c9daf7; background:#dce8fc; flex-shrink:0; }
+.pasteTargetHint { gap:6px; align-items:center; }
+.pasteRemoveBtn { width:24px; height:24px; border-radius:6px; color:#697e9d; font-size:15px; font-weight:700; flex-shrink:0; }
+.pasteRemoveBtn:hover { background:#e2eeff; color:#dc2626; }
+
+.settingsBody { gap:10px; padding-right:6px; }
+.wanCard { padding:12px 14px; border-radius:11px; border:1px solid #d5e3f8; background:#f4f8ff; gap:10px; }
+.wanHeader { gap:14px; align-items:center; }
+.wanTitleCol { flex:1; min-width:0; gap:3px; }
+.wanDesc { font-size:13px; line-height:19px; white-space:normal; }
+.wanRight { gap:12px; flex-shrink:0; white-space:nowrap; align-items:center; }
+.wanBadge { height:26px; padding:0 10px; border-radius:13px; background:#e7eef9; color:#556b8a; font-size:12px; font-weight:600; gap:6px; flex-shrink:0; white-space:nowrap; }
+.wanBadge.online { background:#dffaf2; color:#00886d; }
+.wanBadge .dot { width:7px; height:7px; border-radius:4px; flex-shrink:0; }
+.wanFields { gap:12px; align-items:stretch; }
+.wanField { flex:1; min-width:0; gap:4px; }
+.wanFieldLabel { font-size:13px; font-weight:600; color:#455d80; }
+.wanActions { gap:10px; align-items:center; }
+.wanBtn { height:34px; border-radius:9px; padding:0 13px; font-size:13px; font-weight:500; flex-shrink:0; white-space:nowrap; border:1px solid #c9daf7; }
+.wanHint { font-size:12px; line-height:18px; font-weight:400; white-space:normal; }
+
+.bridgeTop { gap:12px; }
+.voiceSourcesCard { gap:12px; overflow:hidden; }
+.voiceSourceList { gap:8px; overflow:hidden; }
+.voiceSourceRow { padding:10px 12px; border-radius:11px; border:1px solid #d5e3f8; background:#f5f9ff; gap:10px; align-items:center; }
+.voiceSourceRow.live { border-color:#10b981; background:#edfcf7; }
+.voiceSourceIcon { width:36px; height:36px; border-radius:10px; background:#e4efff; flex-shrink:0; }
+.voiceSourceIcon.live { background:#dffaf2; }
+.voiceSourceName { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.voicePill { height:24px; padding:0 9px; border-radius:12px; background:#e4efff; color:#125cec; font-size:12px; font-weight:600; flex-shrink:0; white-space:nowrap; }
+.voicePill.live { background:#dffaf2; color:#00886d; }
+.voiceEmpty { gap:8px; padding:18px 14px; }
+.voiceEmptyHint { text-align:center; white-space:normal; }
+.voiceFoot { gap:8px; align-items:center; }
+
+.devCatBar { gap:12px; align-items:center; flex-shrink:0; }
+.devCatTabs { height:42px; padding:3px; border-radius:12px; background:#ffffff; border:1px solid #cbdcf7; gap:4px; }
+.devCatTab { height:34px; padding:0 14px; border-radius:9px; gap:7px; color:#506996; font-size:14px; white-space:nowrap; }
+.devCatTab:hover { background:#eef4ff; color:#102543; }
+.devCatTab.selected { background:#e4efff; color:#125cec; font-weight:500; }
+.devCatBadge { height:20px; padding:0 7px; border-radius:10px; font-size:11px; font-weight:600; flex-shrink:0; white-space:nowrap; }
+.devCatBadge.mint { background:#dffaf2; color:#059669; }
+.devCatBadge.blue { background:#dceaff; color:#125cec; }
+.devCatBadge.gray { background:#edf2fa; color:#5f7391; }
+.devEndpointPill { height:32px; padding:0 12px; border-radius:16px; background:#ffffff; border:1px solid #d5e3f8; gap:6px; flex-shrink:0; white-space:nowrap; }
+.devEndpointPill .dot { width:7px; height:7px; border-radius:4px; flex-shrink:0; }
+
+.phonePairCol { width:306px; flex-shrink:0; gap:10px; }
+.pinPill { height:30px; padding:0 14px; border-radius:15px; background:#e4efff; color:#125cec; font-family:"Segoe UI"; font-size:14px; }
+.pairHint { text-align:center; white-space:normal; padding:0 6px; }
+.phoneListCard { gap:12px; overflow:hidden; }
+.phoneRows { gap:8px; padding-right:4px; }
+.phoneRow { padding:11px 13px; border-radius:11px; border:1px solid #d5e3f8; background:#f5f9ff; gap:11px; align-items:center; }
+.phoneNameRow { gap:8px; align-items:center; }
+.phoneDevName { font-size:15px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.phoneBadge { height:21px; padding:0 8px; border-radius:10px; font-size:11px; font-weight:600; flex-shrink:0; white-space:nowrap; }
+.phoneBadge.mint { background:#dffaf2; color:#059669; }
+.phoneBadge.cloud { background:#ede9fe; color:#6366f1; }
+.phoneBadge.gray { background:#e7eef9; color:#5f7391; }
+.phoneRowActions { gap:8px; flex-shrink:0; }
+.phoneDangerBtn { height:30px; min-width:54px; padding:0 11px; border-radius:8px; background:#fee2e2; color:#dc2626; font-size:13px; font-weight:500; flex-shrink:0; }
+.phoneDangerBtn:hover { background:#fecaca; }
+.phoneControlCard { gap:4px; flex-shrink:0; }
+
+.cloudBody { padding-right:6px; }
+.cloudHeroIcon { width:44px; height:44px; border-radius:12px; background:#e4efff; flex-shrink:0; }
+.cloudTitleRow { gap:10px; align-items:center; }
+.cloudMetrics { align-items:stretch; }
+.cloudMetric { padding:11px 14px; border-radius:11px; border:1px solid #d5e3f8; background:#f5f9ff; gap:4px; }
+.cloudMintText { color:#059669; }
+
+.app.dark { background:#0b0b0d; color:#f3f3f5; }
+.app.dark .dim { color:#909098; }
+.app.dark .caption,.app.dark .footer { background:#101013; border-color:#222227; }
+.app.dark .separator,.app.dark .divider { background:#222227; }
+.app.dark .win:hover,.app.dark .navItem:hover { background:#222228; }
+.app.dark .close:hover { background:#5c2028; }
+.app.dark .sidebar { background:linear-gradient(180deg,#101013,#0d0d10); border-right:1px solid #222227; }
+.app.dark .navItem.selected { color:#60a5fa; background:#222228; }
+.app.dark .card { background:#151518; border-color:#2c2c32; }
+.app.dark .card.click:hover { border-color:#4f8eff; }
+.app.dark .picked { border-color:#4f8eff; background:#1c1f28; }
+.app.dark .ruled { border-bottom-color:#222227; }
+.app.dark .transferTrack { background:#27272c; }
+.app.dark .button { border-color:#303038; background:#1e1e22; color:#f3f3f5; }
+.app.dark .button:hover { background:#27272c; border-color:#4f8eff; }
+.app.dark .light { color:#60a5fa; background:#1a2232; border-color:#335385; }
+.app.dark .sectionTabs,.app.dark .previewTabs { background:#18181c; }
+.app.dark .deviceTab,.app.dark .hwTab { color:#909098; }
+.app.dark .deviceTab:hover,.app.dark .hwTab:hover,.app.dark .adjust:hover { background:#27272c; }
+.app.dark .deviceTab.selected,.app.dark .hwTab.selected { background:#25252b; color:#60a5fa; box-shadow:0 1px 4px #00000055; }
+.app.dark .adjust { background:#222228; color:#60a5fa; }
+.app.dark .tile0,.app.dark .tool0,.app.dark .tool2,.app.dark .appIcon,.app.dark .assistantIcon,.app.dark .syncIcon,.app.dark .trialAvatar { background:#222228; }
+.app.dark .tile1,.app.dark .tool1 { background:#241d38; }
+.app.dark .tile2,.app.dark .tool3 { background:#0e2920; }
+.app.dark .link,.app.dark .assistantLink,.app.dark .quotaValue { color:#60a5fa; }
+.app.dark .link:hover { background:#222228; }
+.app.dark .assistantDisabled { color:#6c6c75; }
+.app.dark .assistantMuted { background:#1e1e22; color:#7a7a85; }
+.app.dark .assistantPrimary { background:#2d74ff; color:#ffffff; }
+.app.dark .assistantPrimary:hover { background:#1e62e8; }
+.app.dark .assistantGuide,.app.dark .trialStage,.app.dark .syncConfig,.app.dark .batCard,.app.dark .trialHistory { background:#1e1e22; border-color:#2c2c32; }
+.app.dark .syncField { border-top-color:#222227; }
+.app.dark .stepNumber { background:#27272c; color:#909098; }
+.app.dark .stepNumber.active { background:#2d74ff; color:#ffffff; }
+.app.dark .stepNumber.complete { background:#0e2920; color:#2cd4b0; }
+.app.dark .stepLine { background:#2c2c32; }
+.app.dark .deviceLabel,.app.dark .quickStats { color:#a0a0aa; }
+.app.dark .quickStats:hover { color:#60a5fa; }
+.app.dark .channel { border-color:#2c2c32; background:#1e1e22; }
+.app.dark .receiver { background:#1a2232; color:#60a5fa; }
+.app.dark .receiver.off { background:#1c1c20; color:#84848e; }
+.app.dark .sensor.click:hover,.app.dark .sensorSelected { background:#222228; }
+.app.dark .navBat { background:#0e2920; color:#2cd4b0; }
+.app.dark .navBat.low { background:#2b220e; color:#fbbf24; }
+.app.dark .navBat.critical { background:#301616; color:#f87171; }
+.app.dark .batBar { background:#27272c; }
+.app.dark .filterChip,.app.dark .copyChip { background:#1e1e22; border-color:#303038; color:#d4d4dc; }
+.app.dark .filterChip:hover,.app.dark .copyChip:hover { background:#27272c; }
+.app.dark .filterChip.active { background:#1a2538; border-color:#4f8eff; color:#60a5fa; }
+.app.dark .error { color:#f87171; }
+.app.dark input,.app.dark textarea { background:#101013; color:#f3f3f5; border-color:#303038; }
+.app.dark .clipTag { background:#222228; color:#60a5fa; }
+.app.dark .clipTag.phone { background:#0e2920; color:#2cd4b0; }
+.app.dark .clipDrawer { border-top-color:#222227; }
+.app.dark .clipItem { background:#1e1e22; }
+.app.dark .clipBtn { background:#1e1e22; border-color:#303038; color:#d4d4dc; }
+.app.dark .clipBtn:hover { background:#27272c; }
+.app.dark .sendPill { background:#2d74ff; border-color:#2d74ff; color:#ffffff; }
+.app.dark .sendPill:hover { background:#1e62e8; border-color:#1e62e8; }
+.app.dark .dockTile { background:#1e1e22; border-color:#2c2c32; color:#f3f3f5; }
+.app.dark .dockTile:hover { background:#27272c; border-color:#4f8eff; }
+.app.dark .chatMeta { color:#909098; }
+.app.dark .chatLoadHint { color:#909098; }
+.app.dark .chatBubble { background:#1e1e22; border-color:#2c2c32; color:#f3f3f5; }
+.app.dark .chatBubble.meText { background:#2463eb; border-color:#2463eb; color:#ffffff; }
+.app.dark .chatBubble.meCard { background:#1a202c; border-color:#324a73; }
+.app.dark .chatImgPreviewArea:hover { background:#27272c; }
+.app.dark .chatBubble.selected { border-color:#4f8eff; }
+.app.dark .chatSelectRow:hover { background:#1c1c20; }
+.app.dark .chatSelectRow.selected { background:#1c2433; }
+.app.dark .multiSelectBar { background:#18181c; border-color:#303038; }
+.app.dark .dangerPill { background:#dc2626; border-color:#ef4444; color:#ffffff; }
+.app.dark .dangerPill:hover { background:#b91c1c; }
+.app.dark .transferToast { background:#0e2920; color:#2cd4b0; }
+.app.dark .ctxMenu { background:#16161a; border-color:#32323a; box-shadow:0 12px 32px #00000088; }
+.app.dark .ctxItem { color:#f3f3f5; }
+.app.dark .ctxItem:hover { background:#27272c; color:#60a5fa; }
+.app.dark .ctxItem.danger { color:#f87171; }
+.app.dark .ctxItem.danger:hover { background:#35181b; color:#fca5a5; }
+.app.dark .ctxSep { background:#27272d; }
+.app.dark .modalBackdrop { background:#00000099; }
+.app.dark .modalCloseBtn { background:#1e1e22; border-color:#303038; }
+.app.dark .modalCloseBtn:hover { background:#27272c; border-color:#4f8eff; }
+.app.dark .confirmDialog { background:#16161a; border-color:#32323a; box-shadow:0 18px 44px #00000099; }
+.app.dark .confirmDesc { color:#a0a0aa; }
+.app.dark .devicePill { background:#1e1e22; border-color:#303038; color:#d4d4dc; }
+.app.dark .devicePill:hover { background:#27272c; }
+.app.dark .devicePill.active { background:#2463eb; border-color:#3b82f6; color:#ffffff; }
+.app.dark .targetRow { border-bottom-color:#222227; }
+.app.dark .targetChip { background:#1e1e22; border-color:#303038; color:#d4d4dc; }
+.app.dark .targetChip:hover { background:#27272c; }
+.app.dark .targetChip.active { background:#1a2538; border-color:#4f8eff; color:#60a5fa; }
+.app.dark .targetChip.allActive { background:#0e2920; border-color:#2cd4b0; color:#2cd4b0; }
+.app.dark .pickerModal { background:#16161a; border-color:#3b82f6; }
+.app.dark .pickerTag { background:#222228; color:#60a5fa; }
+.app.dark .pickerFileBox { background:#101013; }
+.app.dark .pickerDevRow { background:#18181c; border-color:#2c2c32; }
+.app.dark .pickerDevRow:hover { background:#222228; border-color:#4f8eff; }
+.app.dark .pickerDevRow.selected { background:#1a2538; border-color:#4f8eff; }
+.app.dark .pickerCheck { background:#101013; border-color:#42424d; }
+.app.dark .pickerCheck.checked { background:#2d74ff; border-color:#2d74ff; }
+.app.dark .pastePreviewBox { background:#101013; }
+.app.dark .pasteImgThumb { background:#1e1e22; border-color:#303038; }
+.app.dark .pasteRemoveBtn { color:#909098; }
+.app.dark .pasteRemoveBtn:hover { background:#27272c; color:#f87171; }
+.app.dark .wanCard { background:#1e1e22; border-color:#2c2c32; }
+.app.dark .wanBadge { background:#27272c; color:#a0a0aa; }
+.app.dark .wanBadge.online { background:#0e2920; color:#2cd4b0; }
+.app.dark .wanFieldLabel { color:#a0a0aa; }
+.app.dark .wanBtn { border-color:#303038; }
+
+.app.dark .voiceSourceRow { background:#1e1e22; border-color:#2c2c32; }
+.app.dark .voiceSourceRow.live { background:#0e261f; border-color:#10b981; }
+.app.dark .voiceSourceIcon { background:#27272c; }
+.app.dark .voiceSourceIcon.live { background:#0e2920; }
+.app.dark .voicePill { background:#27272c; color:#60a5fa; }
+.app.dark .voicePill.live { background:#0e2920; color:#2cd4b0; }
+
+.app.dark .devCatTabs { background:#151518; border-color:#2c2c32; }
+.app.dark .devCatTab { color:#909098; }
+.app.dark .devCatTab:hover { background:#222228; color:#f3f3f5; }
+.app.dark .devCatTab.selected { background:#27272c; color:#60a5fa; }
+.app.dark .devCatBadge.mint { background:#0e2920; color:#2cd4b0; }
+.app.dark .devCatBadge.blue { background:#1a2538; color:#60a5fa; }
+.app.dark .devCatBadge.gray { background:#222228; color:#909098; }
+.app.dark .devEndpointPill { background:#151518; border-color:#2c2c32; }
+
+.app.dark .pinPill { background:#27272c; color:#60a5fa; }
+.app.dark .phoneRow { background:#1e1e22; border-color:#2c2c32; }
+.app.dark .phoneBadge.mint { background:#0e2920; color:#2cd4b0; }
+.app.dark .phoneBadge.cloud { background:#241d38; color:#c4b5fd; }
+.app.dark .phoneBadge.gray { background:#27272c; color:#909098; }
+.app.dark .phoneDangerBtn { background:#301616; color:#f87171; }
+.app.dark .phoneDangerBtn:hover { background:#451d1f; }
+
+.app.dark .cloudHeroIcon { background:#222228; }
+.app.dark .cloudMetric { background:#1e1e22; border-color:#2c2c32; }
+.app.dark .cloudMintText { color:#2cd4b0; }
+
+/* Clipboard Management Page & Floating Quick-Picker */
+.clipMainCard { gap:11px; overflow:hidden; }
+.clipPageTop { gap:10px; align-items:center; flex-wrap:wrap; flex-shrink:0; }
+.clipStatusPill { height:26px; padding:0 10px; border-radius:13px; background:#dffaf2; color:#00886d; font-size:12px; font-weight:600; gap:6px; flex-shrink:0; }
+.clipStatusPill .dot { width:7px; height:7px; border-radius:4px; }
+.clipStatusPill.paused { background:#fff4df; color:#c97a08; }
+.clipDangerOutline { height:30px; padding:0 12px; border-radius:8px; border:1px solid #f3c4c4; background:#fff7f7; color:#cf3434; font-size:13px; font-weight:500; flex-shrink:0; }
+.clipDangerOutline:hover { background:#feeaea; border-color:#e68c8c; }
+.clipDangerOutline.disabled { opacity:0.45; }
+.clipSearchRow { gap:8px; flex-shrink:0; }
+.clipFilterBar { gap:8px; align-items:center; flex-wrap:wrap; flex-shrink:0; }
+.clipListHost { position:relative; min-height:0; overflow:hidden; }
+.vlist { border:none; border-radius:0; background:transparent; padding:0; }
+.vlist > div > div { display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; padding:0; border:none; border-bottom:none; background:transparent; }
+.vlist > div > div:hover { background:transparent; }
+.vlist > div > div > * { width:100%; box-sizing:border-box; }
+.vlist.quickVList { padding:8px 10px 14px; }
+.vlist.clipVList { padding:2px 6px 14px 2px; }
+.vlist.chatVList { padding:4px 8px 6px 2px; }
+.vlist.schedVList { padding:0 4px 10px 0; }
+.vlist.aiActVList { padding:2px 4px 10px 0; }
+.vlist.sessionVList { padding:0 4px 4px 0; }
+.clipFeed { gap:8px; padding:2px 6px 14px 2px; }
+.clipCard { padding:11px 13px; gap:12px; border-radius:11px; border:1px solid #dce7f7; background:#f9fbff; align-items:center; flex-shrink:0; }
+.clipCard:hover { border-color:#7caeff; background:#ffffff; }
+.clipCard.pinned { background:#f1f7ff; border-color:#9ec2fa; }
+.clipCard.pinned:hover { border-color:#1965f9; }
+.clipThumbBox { width:78px; height:54px; border-radius:8px; overflow:hidden; border:1px solid #c9daf7; background:#e8f1ff; flex-shrink:0; }
+.clipThumbBox:hover { border-color:#1965f9; }
+.clipCardBody { gap:5px; overflow:hidden; }
+.clipCardText { font-size:14px; line-height:20px; font-weight:500; color:#102543; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.clipCardMeta { gap:7px; align-items:center; flex-wrap:wrap; }
+.clipMetaTag { height:20px; padding:0 7px; border-radius:6px; font-size:11px; font-weight:600; flex-shrink:0; }
+.clipMetaTag.phone { background:#dffaf2; color:#00886d; }
+.clipMetaTag.img { background:#f1eaff; color:#6d28d9; }
+.clipMetaTag.url { background:#e0f2fe; color:#0369a1; }
+.clipFullLink { color:#1264fc; font-size:12px; font-weight:600; }
+.clipFullLink:hover { color:#0a45b8; }
+.clipCardActions { gap:5px; flex-shrink:0; }
+.clipActBtn { height:28px; padding:0 9px; border-radius:7px; border:1px solid #d1e0f7; background:#ffffff; color:#3d5882; font-size:12px; font-weight:500; gap:4px; white-space:nowrap; }
+.clipActBtn:hover { background:#e4efff; border-color:#79abff; color:#125cec; }
+.clipPinBtn.active { background:#1965f9; border-color:#1965f9; color:#ffffff; }
+.clipPinBtn.active:hover { background:#1154db; border-color:#1154db; color:#ffffff; }
+.clipDelBtn { width:28px; padding:0; font-size:15px; }
+.clipDelBtn:hover { background:#fee2e2; border-color:#f5b4b4; color:#dc2626; }
+.clipBackTop { position:absolute; right:18px; bottom:14px; z-index:40; height:36px; padding:0 14px; border-radius:18px; border:1px solid #96bdff; background:#fffffff2; color:#125cec; font-size:13px; font-weight:500; gap:6px; box-shadow:0 8px 22px #125cec33; }
+.clipBackTop:hover { background:#e4efff; border-color:#1965f9; }
+.clipFootHint { gap:10px; align-items:center; flex-shrink:0; padding-top:2px; }
+
+.clipSettingsDialog { width:620px; max-width:94%; padding:18px 20px; gap:14px; border-radius:14px; border:1px solid #c9daf7; background:#ffffff; box-shadow:0 18px 44px #0c254042; }
+.clipSettingsBody { gap:12px; padding-right:4px; }
+.clipSettingGroup { padding:13px 15px; border-radius:11px; border:1px solid #dbe7f9; background:#f4f8ff; gap:10px; }
+.clipSettingRow { gap:14px; align-items:center; }
+.clipSettingGroup .note { white-space:normal; }
+.clipNoWrap { white-space:nowrap; flex-shrink:0; }
+.clipPresetRow { gap:6px; align-items:center; flex-shrink:0; }
+.clipPresetChip { height:28px; padding:0 9px; border-radius:7px; border:1px solid #c9daf7; background:#ffffff; color:#3d5882; font-size:12px; font-weight:500; }
+.clipPresetChip:hover { background:#e4efff; }
+.clipPresetChip.active { background:#1965f9; border-color:#1965f9; color:#ffffff; }
+.clipHotkeyBtn { height:34px; min-width:96px; padding:0 12px; font-size:13px; font-weight:500; }
+.clipSettingsFoot { gap:8px; align-items:center; padding-top:2px; white-space:nowrap; }
+
+.clipLightboxDialog { width:660px; max-width:92%; padding:18px 20px; gap:14px; border-radius:14px; border:1px solid #c9daf7; background:#ffffff; box-shadow:0 18px 44px #0c254042; }
+.clipLightboxImageDialog { width:840px; max-width:94%; }
+.clipLightboxHeader { gap:14px; align-items:center; width:100%; }
+.clipLightboxTitleCol { overflow:hidden; gap:4px; }
+.clipLightboxTitleRow { gap:8px; align-items:center; min-width:0; }
+.clipLightboxBadge { height:22px; padding:0 8px; border-radius:6px; background:#e4efff; color:#125cec; font-size:12px; font-weight:700; flex-shrink:0; white-space:nowrap; }
+.clipLightboxTitle { font-size:16px; font-weight:700; line-height:22px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; min-width:0; }
+.clipLightboxSub { font-size:12px; line-height:18px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.clipLightboxStage { width:100%; height:480px; border-radius:10px; border:1px solid #d1e0f7; background:#edf4ff; overflow:hidden; }
+.clipZoomCanvas { width:100%; height:100%; cursor:grab; overflow:hidden; }
+.clipZoomBar { gap:6px; align-items:center; flex-shrink:0; }
+.clipZoomBtn { min-width:30px; padding:0; font-size:15px; font-weight:700; }
+.clipZoomPct { min-width:48px; height:30px; padding:0 6px; border-radius:8px; background:#edf4ff; color:#125cec; font-family:"Segoe UI"; font-size:12px; font-weight:700; }
+.clipMiniThumb { width:38px; height:26px; border-radius:5px; overflow:hidden; border:1px solid #c9daf7; background:#e8f1ff; flex-shrink:0; }
+.clipMiniThumb:hover { border-color:#1965f9; }
+.clipFullTextBox { padding:12px 14px; border-radius:10px; border:1px solid #d1e0f7; background:#f6f9ff; }
+.clipFullText { font-size:13px; line-height:21px; white-space:normal; }
+
+/* Independent Floating Quick-Picker Window */
+.quickApp { width:100%; height:100%; display:flex; flex-direction:column; background:#f6faff; color:#102543; border:1px solid #9ec2fa; border-radius:12px; overflow:hidden; font-family:"Microsoft YaHei UI"; font-size:14px; user-select:none; }
+.quickHeader { height:44px; padding:0 10px 0 13px; background:#e6f1ff; border-bottom:1px solid #cdddf5; gap:7px; align-items:center; flex-shrink:0; }
+.quickDrag { height:100%; gap:8px; align-items:center; }
+.quickTitle { font-size:14px; font-weight:700; }
+.quickKbd { height:20px; padding:0 7px; border-radius:6px; background:#d5e7ff; color:#0e52dd; font-family:"Segoe UI"; font-size:11px; font-weight:700; flex-shrink:0; }
+.quickPinBtn { height:26px; padding:0 9px; border-radius:7px; border:1px solid #bfd5f6; background:#ffffff; color:#3d5882; font-size:12px; font-weight:500; gap:4px; flex-shrink:0; white-space:nowrap; }
+.quickPinBtn:hover { background:#e4efff; border-color:#79abff; color:#125cec; }
+.quickPinBtn.pinned { background:#1965f9; border-color:#1965f9; color:#ffffff; }
+.quickPinBtn.pinned:hover { background:#1154db; border-color:#1154db; color:#ffffff; }
+.quickOpenMain { height:26px; padding:0 8px; border-radius:7px; border:1px solid #bfd5f6; background:#ffffff; color:#125cec; font-size:12px; font-weight:500; flex-shrink:0; white-space:nowrap; }
+.quickOpenMain:hover { background:#e4efff; }
+.quickClose { width:26px; height:26px; border-radius:7px; color:#506996; font-size:16px; flex-shrink:0; }
+.quickClose:hover { background:#ffbac0; color:#b91c1c; }
+.quickPinBanner { padding:5px 12px; background:#e8f2ff; border-bottom:1px solid #cfe0fa; color:#0e52dd; font-size:12px; font-weight:500; gap:8px; align-items:center; flex-shrink:0; }
+.quickSearchArea { padding:9px 11px 8px; gap:8px; border-bottom:1px solid #e1ebf9; flex-shrink:0; }
+.quickTabs { gap:6px; }
+.quickTab { height:26px; padding:0 9px; border-radius:7px; border:1px solid #d1e0f7; background:#ffffff; color:#49638c; font-size:12px; font-weight:500; }
+.quickTab:hover { background:#e4efff; }
+.quickTab.active { background:#1965f9; border-color:#1965f9; color:#ffffff; }
+.quickFeed { padding:8px 10px 14px; gap:6px; }
+.quickItem { padding:8px 10px; gap:8px; border-radius:10px; border:1px solid #dce7f7; background:#ffffff; color:#102543; align-items:center; flex-shrink:0; }
+.quickItemMain { gap:3px; min-width:0; overflow:hidden; }
+.quickItem:hover,.quickItem.active { border-color:#1965f9; background:#edf4ff; }
+.quickItem.pinned { background:#f3f8ff; border-color:#a9cafb; }
+.quickItem.pinned.active { border-color:#1965f9; background:#e7f0ff; }
+.quickIdx { width:20px; height:20px; border-radius:5px; background:#edf3fc; color:#5b7294; font-family:"Segoe UI"; font-size:11px; font-weight:700; flex-shrink:0; }
+.quickItem.active .quickIdx { background:#1965f9; color:#ffffff; }
+.quickThumb { width:92px; height:54px; border-radius:7px; overflow:hidden; border:1px solid #c9daf7; background:#eef4ff; flex-shrink:0; }
+.quickThumb:hover { border-color:#1965f9; }
+.quickText { font-size:13px; line-height:19px; max-height:38px; font-weight:500; color:#102543; white-space:normal; overflow:hidden; word-break:break-word; }
+.quickImgTitle { font-size:13px; line-height:18px; font-weight:600; color:#102543; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.quickMeta { gap:5px; font-size:11px; color:#697e9d; align-items:center; min-width:0; overflow:hidden; white-space:nowrap; }
+.quickMiniActs { gap:3px; flex-shrink:0; }
+.quickMiniBtn { width:24px; height:24px; border-radius:6px; border:1px solid #cdddf5; background:#ffffff; color:#506996; font-size:12px; }
+.quickMiniBtn:hover { background:#dcecff; border-color:#79abff; color:#125cec; }
+.quickMiniBtn.pinned { background:#1965f9; border-color:#1965f9; color:#ffffff; }
+.quickMiniBtn.danger:hover { background:#fee2e2; border-color:#f3b5b5; color:#dc2626; }
+.quickBackTop { position:absolute; right:14px; bottom:12px; z-index:40; width:34px; height:34px; border-radius:17px; border:1px solid #96bdff; background:#fffffff2; box-shadow:0 8px 20px #125cec38; }
+.quickBackTop:hover { background:#e4efff; border-color:#1965f9; }
+.quickFoot { height:32px; padding:0 12px; background:#e6f1ff; border-top:1px solid #cdddf5; font-size:11px; color:#506996; gap:8px; align-items:center; flex-shrink:0; }
+.quickStatusOk { color:#059669; font-weight:700; }
+.quickPreviewApp { padding:16px 18px; gap:12px; background:#ffffff; border:1px solid #9ec2fa; border-radius:12px; }
+.quickPreviewStage { width:100%; flex:1; min-height:0; border-radius:10px; border:1px solid #d1e0f7; background:#edf4ff; overflow:hidden; }
+
+/* Dark Theme Overrides for Clipboard & Quick-Picker */
+.app.dark .vlist,.app.dark .vlist > div > div,.quickApp.dark .vlist,.quickApp.dark .vlist > div > div { color:#f3f3f5; }
+.app.dark .schedTaskTitle,.app.dark .sessionTitleText,.app.dark .aiActText,.app.dark .clipFullText,.app.dark .schedDetailText,.app.dark .clipLightboxTitle,.quickPreviewApp.dark .clipLightboxTitle { color:#f3f3f5; }
+.app.dark .clipStatusPill { background:#0e2920; color:#2cd4b0; }
+.app.dark .clipStatusPill.paused { background:#2b220e; color:#fbbf24; }
+.app.dark .clipDangerOutline { background:#2b1619; border-color:#54252c; color:#f87171; }
+.app.dark .clipDangerOutline:hover { background:#3c1c21; border-color:#8a3641; }
+.app.dark .clipCard { background:#1e1e22; border-color:#2c2c32; }
+.app.dark .clipCard:hover { background:#25252b; border-color:#4f8eff; }
+.app.dark .clipCard.pinned { background:#1c212c; border-color:#355282; }
+.app.dark .clipThumbBox { background:#101013; border-color:#303038; }
+.app.dark .clipCardText { color:#f3f3f5; }
+.app.dark .clipMetaTag.phone { background:#0e2920; color:#2cd4b0; }
+.app.dark .clipMetaTag.img { background:#241d38; color:#c4b5fd; }
+.app.dark .clipMetaTag.url { background:#132635; color:#38bdf8; }
+.app.dark .clipFullLink { color:#60a5fa; }
+.app.dark .clipActBtn { background:#16161a; border-color:#303038; color:#c4c4cc; }
+.app.dark .clipActBtn:hover { background:#27272c; border-color:#4f8eff; color:#60a5fa; }
+.app.dark .clipPinBtn.active { background:#2d74ff; border-color:#2d74ff; color:#ffffff; }
+.app.dark .clipPinBtn.active:hover { background:#1e62e8; border-color:#1e62e8; color:#ffffff; }
+.app.dark .clipDelBtn:hover { background:#301616; border-color:#6b262a; color:#f87171; }
+.app.dark .clipBackTop { background:#1c1c22f2; border-color:#3b82f6; color:#60a5fa; box-shadow:0 10px 26px #00000099; }
+.app.dark .clipBackTop:hover { background:#27272f; }
+.app.dark .clipSettingsDialog,.app.dark .clipLightboxDialog { background:#16161a; border-color:#32323a; box-shadow:0 18px 44px #00000099; }
+.app.dark .clipLightboxBadge { background:#27272c; color:#60a5fa; }
+.app.dark .clipSettingGroup { background:#1e1e22; border-color:#2c2c32; }
+.app.dark .clipPresetChip { background:#101013; border-color:#303038; color:#d4d4dc; }
+.app.dark .clipPresetChip:hover { background:#27272c; }
+.app.dark .clipPresetChip.active { background:#2d74ff; border-color:#2d74ff; color:#ffffff; }
+.app.dark .clipLightboxStage,.app.dark .clipFullTextBox { background:#0e0e11; border-color:#2c2c32; color:#f3f3f5; }
+.app.dark .clipZoomPct { background:#1e1e22; color:#60a5fa; }
+.app.dark .clipMiniThumb { background:#101013; border-color:#303038; }
+.app.dark .clipMiniThumb:hover { border-color:#4f8eff; }
+.quickApp.dark .clipFullLink { color:#60a5fa; }
+
+.quickApp.dark { background:#0b0b0d; color:#f3f3f5; border-color:#32323a; }
+.quickPreviewApp.dark { background:#16161a; border-color:#32323a; }
+.quickPreviewApp.dark .quickPreviewStage { background:#0e0e11; border-color:#2c2c32; }
+.quickApp.dark .quickHeader,.quickApp.dark .quickFoot { background:#101013; border-color:#222227; color:#909098; }
+.quickApp.dark .quickTitle { color:#f3f3f5; }
+.quickApp.dark .quickKbd { background:#27272c; color:#60a5fa; }
+.quickApp.dark .quickPinBtn { background:#1e1e22; border-color:#303038; color:#c4c4cc; }
+.quickApp.dark .quickPinBtn:hover { background:#27272c; border-color:#4f8eff; color:#60a5fa; }
+.quickApp.dark .quickPinBtn.pinned { background:#2d74ff; border-color:#2d74ff; color:#ffffff; }
+.quickApp.dark .quickOpenMain { background:#1e1e22; border-color:#303038; color:#60a5fa; }
+.quickApp.dark .quickOpenMain:hover { background:#27272c; }
+.quickApp.dark .quickClose { color:#909098; }
+.quickApp.dark .quickClose:hover { background:#5c2028; color:#ffffff; }
+.quickApp.dark .quickPinBanner { background:#171c26; border-color:#2c3b55; color:#60a5fa; }
+.quickApp.dark .quickSearchArea { border-color:#222227; }
+.quickApp.dark .quickTab { background:#1e1e22; border-color:#2c2c32; color:#a0a0aa; }
+.quickApp.dark .quickTab.active { background:#2d74ff; border-color:#2d74ff; color:#ffffff; }
+.quickApp.dark .quickItem { background:#151518; border-color:#2c2c32; color:#f3f3f5; }
+.quickApp.dark .quickItem:hover,.quickApp.dark .quickItem.active { background:#222228; border-color:#4f8eff; }
+.quickApp.dark .quickItem.pinned { background:#1a1f29; border-color:#355282; }
+.quickApp.dark .quickText,.quickApp.dark .quickImgTitle { color:#f3f3f5; }
+.quickApp.dark .quickIdx { background:#222228; color:#909098; }
+.quickApp.dark .quickItem.active .quickIdx { background:#2d74ff; color:#ffffff; }
+.quickApp.dark .quickThumb { background:#101013; border-color:#303038; }
+.quickApp.dark .quickMeta { color:#909098; }
+.quickApp.dark .quickMiniBtn { background:#101013; border-color:#303038; color:#a0a0aa; }
+.quickApp.dark .quickMiniBtn:hover { background:#27272c; border-color:#4f8eff; color:#60a5fa; }
+.quickApp.dark .quickMiniBtn.pinned { background:#2d74ff; border-color:#2d74ff; color:#ffffff; }
+.quickApp.dark .quickMiniBtn.danger:hover { background:#301616; border-color:#6b262a; color:#f87171; }
+.quickApp.dark .quickBackTop { background:#1c1c22f2; border-color:#3b82f6; box-shadow:0 10px 24px #00000099; }
+.quickApp.dark .quickBackTop:hover { background:#27272f; }
+.quickApp.dark .quickStatusOk { color:#2cd4b0; }
+.quickApp.dark .clipMetaTag.phone { background:#0e2920; color:#2cd4b0; }
+.quickApp.dark .clipMetaTag.img { background:#241d38; color:#c4b5fd; }
+.quickApp.dark .clipMetaTag.url { background:#132635; color:#38bdf8; }
+
+/* Scheduled Task Center */
+.schedSummaryRow { gap:12px; }
+.schedMiniCard { padding:11px 14px; gap:10px; }
+.schedToolbar { gap:10px; flex-wrap:wrap; }
+.schedSubTabs { gap:3px; }
+.schedTabBtn { padding:0 12px; font-size:13px; }
+.schedFilterGroup { gap:6px; }
+.schedFeed { gap:8px; padding-bottom:10px; }
+.schedTaskCard { padding:12px 14px; gap:12px; border-radius:11px; border:1px solid #d7e4f8; background:#ffffff; }
+.schedTaskCard:hover { border-color:#78abff; background:#f4f8ff; }
+.schedTaskCard.paused { opacity:0.65; }
+.schedIconTile { width:38px; height:38px; border-radius:10px; background:#eaf2ff; flex-shrink:0; }
+.schedTaskMain { gap:4px; min-width:0; }
+.schedTaskTitleRow { gap:6px; align-items:center; min-width:0; }
+.schedTaskTitle { font-size:15px; font-weight:700; line-height:21px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; min-width:0; }
+.schedTaskSub { font-size:12.5px; line-height:18px; color:#5f7391; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.schedRunMetaRow { gap:6px; align-items:center; flex-wrap:wrap; }
+.schedTypeTag { height:19px; padding:0 6px; border-radius:5px; background:#edf4ff; color:#3b6199; font-size:11px; font-weight:700; flex-shrink:0; white-space:nowrap; }
+.schedTypeTag.reminder { background:#ecfdf5; color:#047857; }
+.schedTypeTag.pc { background:#f1f5f9; color:#475569; }
+.schedTypeTag.script { background:#e8f1ff; color:#125cec; }
+.schedTypeTag.ai { background:#eef2ff; color:#4f46e5; }
+.schedPlanRow { gap:7px; align-items:center; margin-top:2px; min-width:0; overflow:hidden; }
+.schedPlanPill { height:22px; padding:0 8px; gap:5px; border-radius:6px; background:#eef4ff; border:1px solid #d5e4fb; color:#125cec; font-family:"Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI"; font-size:12px; font-weight:600; letter-spacing:0.15px; flex-shrink:0; white-space:nowrap; }
+.schedPlanPill.paused { background:#f1f5f9; border-color:#e2e8f0; color:#64748b; }
+.schedPlanPillText { white-space:nowrap; }
+.schedPlanDot { width:3px; height:3px; border-radius:2px; background:#94a3b8; flex-shrink:0; }
+.schedPlanRule { font-family:"Segoe UI Variable Text","Segoe UI","Microsoft YaHei UI"; font-size:12px; line-height:17px; letter-spacing:0.15px; color:#7a8fab; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; min-width:0; }
+.schedStatusCol { width:132px; justify-content:flex-end; flex-shrink:0; }
+.schedRowActions { gap:6px; flex-shrink:0; }
+.schedRunRow { padding:11px 14px; gap:12px; border-radius:10px; border:1px solid #dce7f7; background:#ffffff; }
+.schedRunRow:hover { border-color:#78abff; background:#f4f8ff; }
+.schedDurCol { width:62px; text-align:right; flex-shrink:0; }
+.schedPill { height:24px; padding:0 9px; border-radius:12px; font-size:12px; font-weight:600; flex-shrink:0; white-space:nowrap; }
+.schedStatusPill { height:26px; padding:0 9px; border-radius:13px; max-width:132px; gap:5px; }
+.schedStatusPill.click:hover { opacity:0.86; }
+.schedStatusDot { width:6px; height:6px; border-radius:3px; flex-shrink:0; }
+.schedStatusText { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+.schedStatusChev { font-size:13px; line-height:13px; opacity:0.65; flex-shrink:0; }
+.schedPill.inline { height:18px; padding:0 6px; border-radius:5px; font-size:12px; line-height:18px; font-weight:600; gap:4px; }
+.schedPill.ok { background:#dffaf2; color:#059669; }
+.schedPill.err { background:#fee2e2; color:#dc2626; }
+.schedPill.warn { background:#fff4df; color:#d97706; }
+.schedPill.run { background:#e4efff; color:#125cec; }
+.schedPill.blue { background:#e4efff; color:#125cec; }
+.schedPill.dim { background:#eef3fa; color:#5f7391; }
+.schedErrorBanner { padding:10px 14px; border-radius:10px; background:#fee2e2; border:1px solid #fca5a5; }
+.schedDrawerBackdrop { position:absolute; inset:0; z-index:80; background:#0b182e52; justify-content:flex-end; align-items:stretch; }
+.schedDrawer { width:520px; max-width:92%; height:100%; background:#ffffff; border-left:1px solid #cbdcf7; padding:18px 20px; gap:14px; box-shadow:-12px 0 36px #0f254430; }
+.schedChipWrap { gap:6px; flex-wrap:wrap; }
+.schedFieldRow { gap:10px; }
+.schedPreviewBox { padding:11px 13px; border-radius:10px; background:#f2f7ff; border:1px solid #cfe0fa; gap:8px; }
+.schedPreviewTag { height:24px; padding:0 9px; border-radius:7px; background:#ffffff; border:1px solid #c9daf7; font-family:"Segoe UI"; font-size:12px; font-weight:600; color:#125cec; }
+.schedNameRow { gap:8px; }
+.schedIconTrigger { width:38px; height:38px; border-radius:9px; border:1px solid #c9daf7; background:#eef4ff; flex-shrink:0; }
+.schedIconTrigger:hover { border-color:#1965f9; background:#dcecff; }
+.schedIconModal { width:452px; max-width:92%; border-radius:14px; border:1px solid #cbdcf7; background:#ffffff; padding:18px 20px; gap:14px; box-shadow:0 18px 44px #0f254442; }
+.schedIconGrid { gap:6px; flex-wrap:wrap; }
+.schedIconOption { width:46px; height:40px; border-radius:9px; border:1px solid #d2e1f8; background:#ffffff; color:#3d5882; }
+.schedIconOption:hover { border-color:#78abff; background:#edf4ff; }
+.schedIconOption.active { border-color:#1965f9; background:#1965f9; color:#ffffff; }
+.schedAiNotice { padding:9px 11px; border-radius:9px; background:#eef4ff; border:1px solid #c9daf7; gap:4px; }
+.schedAiNotice.warn { background:#fff5f5; border-color:#f5c2c7; }
+.schedWfBlock { gap:7px; }
+.schedDetailDialog { width:780px; max-width:94%; }
+.schedDetailText { font-size:13px; line-height:21px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.schedDetailTabs { gap:6px; align-items:center; }
+.schedDetailTab { height:28px; padding:0 12px; border-radius:7px; border:1px solid #d1e0f7; background:#f4f8ff; color:#49638c; font-size:12.5px; font-weight:500; }
+.schedDetailTab:hover { background:#e4efff; color:#125cec; }
+.schedDetailTab.active { border-color:#1965f9; background:#1965f9; color:#ffffff; }
+.schedRerunHint { color:#125cec; }
+.schedConsoleHead { align-items:center; width:100%; }
+.schedConsoleTitle { gap:7px; align-items:center; }
+.schedConsoleFrame { position:relative; border-radius:10px; border:1px solid #27272d; background:#0e0e11; overflow:hidden; min-height:110px; width:100%; }
+.schedConsoleLiveBar { padding:8px 14px 0 14px; align-items:center; width:100%; }
+.schedConsoleLive { gap:6px; align-items:center; }
+.schedConsoleLiveText { font-size:12px; font-weight:600; color:#8fb7ff; }
+.schedConsoleCopyBtn { position:absolute; top:10px; right:14px; z-index:10; height:26px; padding:0 10px; border-radius:6px; border:1px solid #383846; background:#1c1c24e8; color:#d8dbe8; font-size:12px; font-weight:500; flex-shrink:0; white-space:nowrap; opacity:0; pointer-events:none; transition:opacity 140ms ease; }
+.schedConsoleFrame:hover .schedConsoleCopyBtn,.schedConsoleCopyBtn:hover,.schedConsoleCopyBtn:focus { opacity:1; pointer-events:auto; }
+.schedConsoleCopyBtn:hover { border-color:#4f8eff; background:#262d3df2; color:#ffffff; }
+.schedConsolePad { padding:12px 14px; }
+.schedTextFrame { position:relative; border-radius:10px; border:1px solid #d1e0f7; background:#f6f9ff; overflow:hidden; width:100%; }
+.schedTextCopyBtn { position:absolute; top:9px; right:14px; z-index:10; height:26px; padding:0 10px; border-radius:6px; border:1px solid #c9daf7; background:#ffffffeb; color:#3d5882; font-size:12px; font-weight:500; flex-shrink:0; white-space:nowrap; opacity:0; pointer-events:none; transition:opacity 140ms ease; }
+.schedTextFrame:hover .schedTextCopyBtn,.schedTextCopyBtn:hover,.schedTextCopyBtn:focus { opacity:1; pointer-events:auto; }
+.schedTextCopyBtn:hover { border-color:#78abff; background:#e8f1ff; color:#125cec; }
+.schedTextPad { padding:12px 14px; }
+.schedConsoleBox { padding:11px 13px; border-radius:10px; border:1px solid #27272d; background:#0e0e11; min-height:110px; }
+.schedConsoleText { font-family:"Cascadia Code","Consolas","Segoe UI","Microsoft YaHei UI"; font-size:12px; line-height:19px; color:#e4e4eb; white-space:pre-wrap; overflow-wrap:anywhere; }
+.schedFootBtn.disabled { opacity:0.55; }
+.sessionActivityLine { color:#165fea; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.aiActList { gap:8px; }
+.aiActFilterRow { gap:6px; align-items:center; width:100%; }
+.aiActCard { padding:10px 12px; gap:6px; border-radius:10px; border:1px solid #dce7f7; background:#f8fbff; }
+.aiActCard.user { background:#edf4ff; border-color:#b4d0fc; }
+.aiActCard.msg { background:#ffffff; border-color:#cfdcf4; }
+.aiActCard.warn { background:#fffbeb; border-color:#f5c26b; }
+.aiActHead { align-items:center; width:100%; }
+.aiActHeadLeft,.aiActHeadRight { gap:7px; align-items:center; }
+.aiActKind { height:18px; padding:0 6px; border-radius:5px; font-size:11px; font-weight:700; background:#e4efff; color:#125cec; flex-shrink:0; }
+.aiActKind.user { background:#1965f9; color:#ffffff; }
+.aiActKind.cmd { background:#0f172a; color:#7dd3fc; }
+.aiActKind.edit { background:#dffaf2; color:#059669; }
+.aiActKind.warn { background:#fff4df; color:#d97706; }
+.aiActKind.msg { background:#eef2ff; color:#4f46e5; }
+.aiActCmdBox { min-height:0; padding:7px 10px; }
+.aiActText { white-space:pre-wrap; overflow-wrap:anywhere; line-height:19px; }
+.aiActOutBox { padding:7px 10px; border-radius:8px; border:1px solid #dce7f7; background:#ffffff; }
+.aiActOutText { font-family:"Cascadia Code","Consolas","Segoe UI"; white-space:pre-wrap; overflow-wrap:anywhere; color:#4b6080; line-height:17px; }
+.aiReplyRow { gap:8px; align-items:flex-end; width:100%; }
+.aiReplyInputWrap { flex:1; min-height:40px; align-items:center; gap:4px; padding-right:6px; border-radius:9px; border:1px solid #d1deef; background:#f8fbff; }
+.clipBtn.aiReplyAttachBtn { height:40px; padding:0 13px; border-radius:9px; font-size:13.5px; }
+.schedFootBtn.aiReplySendBtn { height:40px; }
+.aiGhostAcceptBtn { width:28px; height:28px; border-radius:7px; border:none; background:#e7f0ff; color:#1a68ff; flex-shrink:0; }
+.aiGhostAcceptBtn:hover { background:#d7e7ff; }
+.aiLoadMoreBtn { height:28px; padding:0 12px; border-radius:999px; border:1px solid #c9daf7; background:#f4f8ff; color:#125cec; font-size:12px; font-weight:500; }
+.aiLoadMoreBtn:hover { background:#e4efff; border-color:#79abff; }
+.aiLoadMoreBtn.disabled { opacity:0.55; }
+.aiAttachStrip { gap:6px; flex-wrap:wrap; width:100%; }
+.aiAttachChip { padding:3px 7px; gap:5px; border-radius:7px; border:1px solid #c9daf7; background:#edf4ff; align-items:center; max-width:220px; }
+.aiAttachName { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#125cec; font-weight:600; }
+.aiAttachDel { width:16px; height:16px; border-radius:4px; color:#5b7294; font-size:13px; flex-shrink:0; }
+.aiAttachDel:hover { background:#dbeafe; color:#dc2626; }
+.aiUserAttachWrap { gap:8px; flex-wrap:wrap; align-items:flex-start; margin-bottom:2px; }
+.aiUserImgCard { padding:5px; gap:4px; border-radius:9px; border:1px solid #c9daf7; background:#ffffff; max-width:214px; }
+.aiUserImgCard:hover { border-color:#1965f9; }
+.aiInlineImgCard { padding:6px; gap:5px; border-radius:10px; border:1px solid #c9daf7; background:#f8fbff; max-width:494px; align-self:flex-start; }
+.aiInlineImgCard:hover { border-color:#1965f9; }
+.aiUserFileCard { padding:5px 9px; gap:6px; border-radius:8px; border:1px solid #c9daf7; background:#ffffff; align-items:center; max-width:260px; }
+.aiUserFileCard:hover { border-color:#1965f9; background:#f4f8ff; }
+.aiUserAttachName { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:200px; }
+.aiVisualCard { padding:10px 12px; gap:10px; align-items:center; border-radius:11px; border:1px solid #c9daf7; background:#f4f8ff; width:100%; }
+.aiVisualCard:hover { border-color:#1a68ff; background:#eaf2ff; }
+.aiVisualBadge { width:32px; height:32px; border-radius:9px; background:#dcebff; color:#1a68ff; font-size:15px; font-weight:700; flex-shrink:0; }
+.aiVisualMeta { gap:2px; min-width:0; }
+.aiVisualTitle { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.aiVisualOpenBtn { padding:5px 10px; border-radius:8px; background:#1a68ff; color:#ffffff; font-size:11.5px; font-weight:500; flex-shrink:0; }
+.aiQuickConfirmBtn { height:34px; padding:0 11px; border-radius:8px; border:1px solid #10b981; background:#ecfdf5; color:#047857; font-size:12.5px; font-weight:500; flex-shrink:0; white-space:nowrap; }
+.aiQuickConfirmBtn:hover { background:#d1fae5; }
+.aiQuickConfirmBtn.disabled { opacity:0.55; }
+.aiDiffSummaryCard { border-radius:12px; border:1px solid #d1e0f7; background:#ffffff; overflow:hidden; }
+.aiDiffSummaryHead { padding:10px 13px; background:#f4f8ff; border-bottom:1px solid #e3ecfa; align-items:center; }
+.aiDiffHeadStats { gap:8px; align-items:center; }
+.aiDiffAdd { color:#16a34a; }
+.aiDiffDel { color:#dc2626; }
+.aiDiffFileRow { padding:9px 13px; gap:8px; align-items:center; border-top:1px solid #edf3fc; }
+.aiDiffFileRow:hover { background:#f5f9ff; }
+.aiDiffFileName { flex-shrink:0; white-space:nowrap; }
+.aiDiffFilePath { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+.aiDiffCodeBox { background:#0e0e11; padding:6px 0; border-top:1px solid #27272d; }
+.aiDiffLine { padding:1px 12px; width:100%; }
+.aiDiffLine.add { background:#11291e; }
+.aiDiffLine.del { background:#32171d; }
+.aiDiffCodeText { font-family:"Cascadia Code","Consolas","Segoe UI"; font-size:12px; line-height:19px; color:#d4d4dc; white-space:pre-wrap; overflow-wrap:anywhere; }
+.aiDiffCodeText.add { color:#86efac; }
+.aiDiffCodeText.del { color:#fca5a5; }
+.aiDiffSep { padding:2px 12px; color:#6c6c75; font-size:11px; text-align:center; }
+.aiDiffFoot { padding:6px 12px 2px 12px; gap:8px; align-items:center; border-top:1px solid #24242a; margin-top:4px; }
+.aiMdWrap { gap:6px; width:100%; }
+.aiMdH2 { font-size:14px; font-weight:700; line-height:20px; padding-top:2px; }
+.aiMdH3 { padding-top:2px; line-height:19px; }
+.aiMdHr { height:1px; background:#dce7f7; width:100%; margin:2px 0; }
+.aiMdQuote { padding:6px 10px; border-left:3px solid #3b82f6; background:#f4f8ff; border-radius:0 7px 7px 0; }
+.aiMdListRow { gap:7px; align-items:flex-start; padding-left:2px; }
+.aiMdBullet { color:#1965f9; flex-shrink:0; }
+.aiMdCheckDone { color:#059669; flex-shrink:0; }
+.aiMdCodeCard { border-radius:9px; border:1px solid #27272d; background:#0e0e11; overflow:hidden; }
+.aiMdCodeHead { padding:4px 10px; background:#18181c; align-items:center; }
+.aiMdCodeLang { font-family:"Cascadia Code","Consolas","Segoe UI"; color:#909098; font-weight:600; }
+.aiMdCodeBody { padding:8px 10px; }
+.aiMdTable { border-radius:8px; border:1px solid #d1e0f7; overflow:hidden; width:100%; }
+.aiMdTableRow { padding:6px 10px; gap:8px; border-top:1px solid #e6eefb; align-items:flex-start; }
+.aiMdTableRow.head { background:#f3f7ff; border-top:none; }
+.aiMdCell { min-width:0; white-space:normal; line-height:17px; }
+.schedMono { font-family:"Cascadia Code","Consolas","Segoe UI"; font-size:12px; color:#5f7391; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.schedTraceList { gap:6px; }
+.schedTraceRow { padding:8px 10px; gap:9px; border-radius:8px; border:1px solid #dce7f7; background:#f7faff; }
+.schedStepBadge { width:20px; height:20px; border-radius:10px; background:#dffaf2; color:#059669; font-size:11px; font-weight:700; flex-shrink:0; }
+.schedStepBadge.err { background:#fee2e2; color:#dc2626; }
+.schedBrowseBtn { height:34px; min-width:86px; padding:0 13px; border-radius:8px; border:1px solid #d1e0f7; background:#f4f8ff; color:#165fea; font-size:13px; font-weight:500; flex-shrink:0; white-space:nowrap; }
+.schedBrowseBtn:hover { background:#e2eeff; border-color:#8cb6fe; }
+.schedBrowseBtn.disabled { opacity:0.55; }
+.schedComboWrap { position:relative; flex:1; min-width:0; height:34px; }
+.schedComboChevron { position:absolute; right:2px; top:2px; width:30px; height:30px; border-radius:0 6px 6px 0; border-left:1px solid #e1ebf8; background:transparent; }
+.schedComboChevron:hover { background:#edf4ff; }
+.schedComboDropdown { border-radius:9px; border:1px solid #bfd5f6; background:#ffffff; padding:4px; box-shadow:0 8px 22px #1025431c; }
+.schedComboList { gap:2px; }
+.schedComboItem { height:30px; padding:0 10px; border-radius:6px; color:#102543; }
+.schedComboItem:hover { background:#edf4ff; color:#125cec; }
+.schedComboItem.active { background:#e2eeff; color:#125cec; }
+.schedComboEmpty { height:32px; padding:0 10px; }
+.schedFootBtn { height:38px; min-width:96px; padding:0 16px; border-radius:9px; border:1px solid #d1e0f7; background:#f4f8ff; color:#165fea; font-size:14px; font-weight:500; flex-shrink:0; white-space:nowrap; }
+.schedFootBtn:hover { background:#e2eeff; border-color:#8cb6fe; }
+.schedFootBtn.compact { min-width:68px; padding:0 13px; }
+.schedFootBtn.primary { border-color:#1965f9; background:#1965f9; color:#ffffff; }
+.schedFootBtn.primary:hover { border-color:#0e52dd; background:#0e52dd; }
+.schedFootBtn.danger { border-color:#dc2626; background:#dc2626; color:#ffffff; }
+.schedFootBtn.danger:hover { border-color:#b91c1c; background:#b91c1c; }
+.schedFootBtn.dangerOutline { border-color:#f3b5b5; background:#fff5f5; color:#dc2626; }
+.schedFootBtn.dangerOutline:hover { border-color:#e58585; background:#fee2e2; }
+
+.app.dark .schedTaskCard,.app.dark .schedRunRow { background:#1e1e22; border-color:#2c2c32; }
+.app.dark .schedTaskCard:hover,.app.dark .schedRunRow:hover { background:#25252b; border-color:#4f8eff; }
+.app.dark .schedIconTile { background:#27272c; }
+.app.dark .schedTaskSub { color:#909098; }
+.app.dark .schedPlanPill { background:#161d29; border-color:#283750; color:#60a5fa; }
+.app.dark .schedPlanPill.paused { background:#25252b; border-color:#32323a; color:#8c8c96; }
+.app.dark .schedPlanDot { background:#6c6c75; }
+.app.dark .schedPlanRule { color:#80808b; }
+.app.dark .schedTypeTag { background:#27272c; color:#a0a0aa; }
+.app.dark .schedTypeTag.reminder { background:#0e2920; color:#34d399; }
+.app.dark .schedTypeTag.pc { background:#27272c; color:#a1a1aa; }
+.app.dark .schedTypeTag.script { background:#1a2538; color:#60a5fa; }
+.app.dark .schedTypeTag.ai { background:#241d38; color:#c4b5fd; }
+.app.dark .schedPill.ok { background:#0e2920; color:#2cd4b0; }
+.app.dark .schedPill.err { background:#301616; color:#f87171; }
+.app.dark .schedPill.warn { background:#2b220e; color:#fbbf24; }
+.app.dark .schedPill.run,.app.dark .schedPill.blue { background:#1a2538; color:#60a5fa; }
+.app.dark .schedPill.dim { background:#222228; color:#909098; }
+.app.dark .schedErrorBanner { background:#301616; border-color:#6b262a; }
+.app.dark .schedDrawer { background:#16161a; border-color:#32323a; box-shadow:-12px 0 36px #00000099; }
+.app.dark .schedPreviewBox { background:#1e1e22; border-color:#2c2c32; }
+.app.dark .schedPreviewTag { background:#101013; border-color:#303038; color:#60a5fa; }
+.app.dark .schedIconTrigger { background:#1e1e22; border-color:#303038; }
+.app.dark .schedIconTrigger:hover { background:#27272c; border-color:#4f8eff; }
+.app.dark .schedIconModal { background:#16161a; border-color:#32323a; box-shadow:0 18px 44px #00000099; }
+.app.dark .schedIconOption { background:#101013; border-color:#303038; color:#d4d4dc; }
+.app.dark .schedIconOption:hover { background:#27272c; border-color:#4f8eff; }
+.app.dark .schedIconOption.active { background:#2d74ff; border-color:#2d74ff; color:#ffffff; }
+.app.dark .schedAiNotice { background:#1e1e22; border-color:#2c2c32; }
+.app.dark .schedAiNotice.warn { background:#2b1619; border-color:#5c252c; }
+.app.dark .schedMono { color:#909098; }
+.app.dark .schedTraceRow { background:#1e1e22; border-color:#2c2c32; }
+.app.dark .schedConsoleBox,.app.dark .schedConsoleFrame { background:#0e0e11; border-color:#27272d; }
+.app.dark .schedTextFrame { background:#101013; border-color:#303038; }
+.app.dark .schedTextCopyBtn { background:#1c1c24eb; border-color:#383846; color:#d4d4df; }
+.app.dark .schedTextCopyBtn:hover { background:#262d3df2; border-color:#4f8eff; color:#ffffff; }
+.app.dark .schedDetailTab { background:#1c1c22; border-color:#303038; color:#a0a0aa; }
+.app.dark .schedDetailTab:hover { background:#27272f; color:#60a5fa; }
+.app.dark .schedDetailTab.active { background:#2d74ff; border-color:#2d74ff; color:#ffffff; }
+.app.dark .schedRerunHint { color:#60a5fa; }
+.app.dark .sessionActivityLine { color:#60a5fa; }
+.app.dark .aiActCard { background:#1e1e22; border-color:#2c2c32; }
+.app.dark .aiActCard.user { background:#1a2232; border-color:#324a73; }
+.app.dark .aiActCard.msg { background:#16161a; border-color:#2c2c32; }
+.app.dark .aiActCard.warn { background:#2b220e; border-color:#8a5a17; }
+.app.dark .aiActKind { background:#27272c; color:#60a5fa; }
+.app.dark .aiActKind.user { background:#2d74ff; color:#ffffff; }
+.app.dark .aiActKind.cmd { background:#0e0e11; color:#7dd3fc; border:1px solid #2c2c32; }
+.app.dark .aiActKind.edit { background:#0e2920; color:#2cd4b0; }
+.app.dark .aiActKind.warn { background:#2b220e; color:#fbbf24; }
+.app.dark .aiActKind.msg { background:#241d38; color:#c4b5fd; }
+.app.dark .aiActOutBox { background:#101013; border-color:#2c2c32; }
+.app.dark .aiActOutText { color:#c4c4cc; }
+.app.dark .aiQuickConfirmBtn { background:#0e2920; border-color:#1e6d57; color:#34d399; }
+.app.dark .aiQuickConfirmBtn:hover { background:#143d30; }
+.app.dark .aiDiffSummaryCard { background:#151518; border-color:#2c2c32; }
+.app.dark .aiDiffSummaryHead { background:#1e1e22; border-color:#2c2c32; }
+.app.dark .aiDiffAdd { color:#4ade80; }
+.app.dark .aiDiffDel { color:#f87171; }
+.app.dark .aiDiffFileRow { border-color:#222227; }
+.app.dark .aiDiffFileRow:hover { background:#222228; }
+.app.dark .aiDiffCodeBox { background:#0e0e11; border-color:#27272d; }
+.app.dark .aiAttachChip { background:#1e1e22; border-color:#32323a; }
+.app.dark .aiAttachName { color:#60a5fa; }
+.app.dark .aiAttachDel { color:#a0a0aa; }
+.app.dark .aiAttachDel:hover { background:#2b2b33; color:#f87171; }
+.app.dark .aiUserImgCard,.app.dark .aiUserFileCard,.app.dark .aiInlineImgCard { background:#16161a; border-color:#32323a; }
+.app.dark .aiUserImgCard:hover,.app.dark .aiUserFileCard:hover,.app.dark .aiInlineImgCard:hover { border-color:#4f8eff; background:#222228; }
+.app.dark .aiVisualCard { background:#18181c; border-color:#303038; }
+.app.dark .aiVisualCard:hover { background:#222228; border-color:#4f8eff; }
+.app.dark .aiVisualBadge { background:#27272c; color:#60a5fa; }
+.app.dark .aiVisualOpenBtn { background:#2563eb; color:#ffffff; }
+.app.dark .aiReplyInputWrap { background:#101013; border-color:#303038; }
+.app.dark .aiLoadMoreBtn { background:#1e1e22; border-color:#303038; color:#60a5fa; }
+.app.dark .aiLoadMoreBtn:hover { background:#27272c; border-color:#4f8eff; color:#93c5fd; }
+.app.dark .aiGhostAcceptBtn { background:#27272c; color:#60a5fa; }
+.app.dark .aiGhostAcceptBtn:hover { background:#32323a; color:#93c5fd; }
+.app.dark .aiMdHr { background:#2c2c32; }
+.app.dark .aiMdQuote { background:#1e1e22; border-left-color:#4f8eff; }
+.app.dark .aiMdBullet { color:#60a5fa; }
+.app.dark .aiMdCheckDone { color:#34d399; }
+.app.dark .aiMdTable { border-color:#2c2c32; }
+.app.dark .aiMdTableRow { border-color:#222227; }
+.app.dark .aiMdTableRow.head { background:#1e1e22; }
+.app.dark .schedStepBadge { background:#0e2920; color:#2cd4b0; }
+.app.dark .schedStepBadge.err { background:#301616; color:#f87171; }
+.app.dark .schedBrowseBtn { background:#1e1e22; border-color:#303038; color:#d4d4dc; }
+.app.dark .schedBrowseBtn:hover { background:#27272c; border-color:#4f8eff; color:#f3f3f5; }
+.app.dark .schedComboChevron { border-color:#2c2c32; }
+.app.dark .schedComboChevron:hover { background:#27272c; }
+.app.dark .schedComboDropdown { background:#16161a; border-color:#32323a; box-shadow:0 10px 26px #00000090; }
+.app.dark .schedComboItem { color:#f3f3f5; }
+.app.dark .schedComboItem:hover { background:#27272c; color:#60a5fa; }
+.app.dark .schedComboItem.active { background:#222228; color:#60a5fa; }
+.app.dark .schedFootBtn { background:#1e1e22; border-color:#303038; color:#d4d4dc; }
+.app.dark .schedFootBtn:hover { background:#27272c; border-color:#4f8eff; color:#f3f3f5; }
+.app.dark .schedFootBtn.primary { background:#2d74ff; border-color:#2d74ff; color:#ffffff; }
+.app.dark .schedFootBtn.primary:hover { background:#1e62e8; border-color:#1e62e8; }
+.app.dark .schedFootBtn.danger { background:#dc2626; border-color:#ef4444; color:#ffffff; }
+.app.dark .schedFootBtn.danger:hover { background:#b91c1c; border-color:#dc2626; }
+.app.dark .schedFootBtn.dangerOutline { background:#2b1619; border-color:#54252c; color:#f87171; }
+.app.dark .schedFootBtn.dangerOutline:hover { background:#3c1c21; border-color:#8a3641; }
+
+/* Unified Global Top-Center Floating Toast (info / warn / error) */
+.appToastHost { position:absolute; top:12px; left:0; right:0; z-index:990; justify-content:center; align-items:flex-start; pointer-events:none; padding:0 24px; }
+.appToastHost.compact { top:10px; padding:0 14px; }
+.appToast { pointer-events:auto; max-width:560px; min-height:38px; padding:8px 13px; border-radius:12px; gap:9px; align-items:center; border:1px solid #8cb6fe; background:#f4f8fffa; color:#0f3a8a; box-shadow:0 10px 28px #0c254028; }
+.appToast.compact { max-width:418px; min-height:34px; padding:6px 11px; border-radius:10px; gap:7px; }
+.appToastIcon { width:22px; height:22px; border-radius:11px; flex-shrink:0; }
+.appToast.compact .appToastIcon { width:20px; height:20px; border-radius:10px; }
+.appToastText { font-size:13px; font-weight:500; line-height:19px; white-space:normal; }
+.appToast.compact .appToastText { font-size:12px; line-height:17px; }
+.appToastClose { width:20px; height:20px; border-radius:6px; font-size:14px; color:#6b7f9e; flex-shrink:0; margin-left:2px; }
+.appToastClose:hover { background:#00000012; }
+
+.appToast.info { background:#f4f8fffa; border-color:#8cb6fe; color:#0f3a8a; box-shadow:0 10px 28px #125cec24; }
+.appToast.info .appToastIcon { background:#dbeafe; }
+
+.appToast.warn { background:#fffbebfa; border-color:#f5c26b; color:#92400e; box-shadow:0 10px 28px #d9770626; }
+.appToast.warn .appToastIcon { background:#fef3c7; }
+
+.appToast.error { background:#fef2f2fa; border-color:#f59e9e; color:#991b1b; box-shadow:0 10px 28px #dc262628; }
+.appToast.error .appToastIcon { background:#fee2e2; }
+
+.app.dark .appToast, .quickApp.dark .appToast { box-shadow:0 12px 32px #00000099; }
+.app.dark .appToastClose, .quickApp.dark .appToastClose { color:#a0a0aa; }
+.app.dark .appToastClose:hover, .quickApp.dark .appToastClose:hover { background:#ffffff18; color:#ffffff; }
+.app.dark .appToast.info, .quickApp.dark .appToast.info { background:#181a22fa; border-color:#335385; color:#f3f3f5; }
+.app.dark .appToast.info .appToastIcon, .quickApp.dark .appToast.info .appToastIcon { background:#222a3a; }
+.app.dark .appToast.warn, .quickApp.dark .appToast.warn { background:#261f10fa; border-color:#8a5a17; color:#fde68a; }
+.app.dark .appToast.warn .appToastIcon, .quickApp.dark .appToast.warn .appToastIcon { background:#3d2f14; }
+.app.dark .appToast.error, .quickApp.dark .appToast.error { background:#2b1417fa; border-color:#8a2a33; color:#fecaca; }
+.app.dark .appToast.error .appToastIcon, .quickApp.dark .appToast.error .appToastIcon { background:#441c21; }
+
+/* Unified Input & ComboBox Padding (9px horizontal across all fields) */
+.app .aw-textbox, .quickApp .aw-textbox { padding:0; }
+.app .aw-textbox > [part="input"], .quickApp .aw-textbox > [part="input"] { padding:4px 9px; }
+.app .aw-textbox[data-multiline="true"], .quickApp .aw-textbox[data-multiline="true"] { align-items:stretch; }
+.app .aw-textbox[data-multiline="true"] > [part="input"], .quickApp .aw-textbox[data-multiline="true"] > [part="input"] { padding:6px 9px; min-height:100%; }
+.app .aw-combobox, .quickApp .aw-combobox { padding:0 9px; }
+
+/* Scrollable Multiline Prompt Viewport (mirror-sized TextArea + isolated scroll chaining) */
+.schedPromptBox { width:100%; height:224px; border-radius:8px; border:1px solid #c9daf7; background:#ffffff; overflow:hidden; }
+.schedPromptBox.compact { height:88px; border-radius:10px; }
+.schedPromptBox:focus-within { border-color:#1a68ff; }
+.schedPromptSurface { position:relative; width:100%; }
+.schedPromptMirror { visibility:hidden; pointer-events:none; width:100%; padding:7px 14px 7px 9px; font-size:13px; line-height:20px; white-space:pre-wrap; overflow-wrap:anywhere; box-sizing:border-box; }
+.app .schedPromptBox .schedPromptInput { position:absolute; top:0; left:0; right:0; bottom:0; width:100%; height:100%; min-width:0; min-height:0; padding:7px 14px 7px 9px; font-size:13px; line-height:20px; white-space:pre-wrap; overflow-wrap:anywhere; box-sizing:border-box; border:none; border-radius:0; background:transparent; outline:none; }
+.app .schedPromptBox .schedPromptInput:focus-visible { outline:none; border:none; }
+.app.dark .schedPromptBox { background:#101013; border-color:#303038; }
+.app.dark .schedPromptBox:focus-within { border-color:#4f8eff; }
+.app.dark .schedPromptBox .schedPromptInput { background:transparent; border:none; color:#f3f3f5; }
+
+/* AI Session Project / Model Badges & New Session Launcher */
+.sessionRowItem { padding:10px 8px; min-height:62px; border-radius:10px; gap:12px; }
+.sessionRowItem:hover { background:#f3f8ff; }
+.sessionTextCol { min-width:0; overflow:hidden; gap:5px; }
+.sessionTitleText { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:14.5px; }
+.sessionMetaRow { gap:7px; align-items:center; flex-wrap:nowrap; overflow:hidden; min-width:0; }
+.sessionSourceLabel { white-space:nowrap; flex-shrink:0; font-size:12.5px; }
+.sessionProjChip { height:20px; max-width:190px; padding:0 7px; border-radius:6px; background:#edf3ff; border:1px solid #d2e0fa; color:#3b5680; font-size:11.5px; font-weight:600; flex-shrink:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.sessionModelChip { height:20px; max-width:200px; padding:0 7px; gap:4px; border-radius:6px; background:#f2edff; border:1px solid #dccffb; color:#5b3fd6; font-size:11.5px; font-weight:600; flex-shrink:0; align-items:center; overflow:hidden; }
+.sessionChipText { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; line-height:14px; }
+.aiNewBtn { height:34px; padding:0 13px; border-radius:9px; background:#1a68ff; color:#ffffff; font-size:13.5px; font-weight:500; gap:4px; flex-shrink:0; }
+.aiNewBtn:hover { background:#1256df; }
+.aiLaunchDialog { width:620px; max-width:92%; gap:14px; }
+.aiLaunchBody { gap:12px; width:100%; }
+.aiLaunchSec { gap:7px; width:100%; }
+.aiLaunchModes { gap:6px; width:100%; padding:4px; border-radius:11px; background:#edf3ff; border:1px solid #d5e2f8; }
+.aiLaunchModeBtn { flex:1; height:32px; border-radius:8px; font-size:13px; font-weight:500; color:#4f6689; }
+.aiLaunchModeBtn:hover { color:#1a68ff; }
+.aiLaunchModeBtn.active { background:#ffffff; color:#1a68ff; box-shadow:0 2px 6px #0f254418; }
+.aiLaunchModeBtn.disabled { opacity:0.42; pointer-events:none; }
+.aiLaunchChips { gap:7px; flex-wrap:wrap; width:100%; }
+.aiLaunchWsChip { padding:7px 11px; border-radius:9px; border:1px solid #d2dff5; background:#f6f9ff; gap:2px; min-width:118px; }
+.aiLaunchWsChip:hover { border-color:#8cb4fc; background:#ecf4ff; }
+.aiLaunchWsChip.active { border-color:#1a68ff; background:#e5f0ff; }
+.aiLaunchChip { height:30px; padding:0 11px; border-radius:8px; border:1px solid #d2dff5; background:#f6f9ff; color:#2b4163; font-size:12.5px; font-weight:500; }
+.aiLaunchChip:hover { border-color:#8cb4fc; background:#ecf4ff; }
+.aiLaunchChip.active { border-color:#1a68ff; background:#1a68ff; color:#ffffff; }
+.aiLaunchFoot { width:100%; align-items:center; padding-top:4px; }
+
+.app.dark .sessionRowItem:hover { background:#1e1e22; }
+.app.dark .subLogoBadge { background:#1a1a1f; border-color:#32323a; box-shadow:0 2px 6px #00000066; }
+.app.dark .sessionProjChip { background:#222228; border-color:#32323a; color:#c4c4cc; }
+.app.dark .sessionModelChip { background:#241d38; border-color:#42346e; color:#c4b5fd; }
+.app.dark .aiNewBtn { background:#2d74ff; color:#ffffff; }
+.app.dark .aiNewBtn:hover { background:#1e62e8; }
+.app.dark .aiLaunchModes { background:#101013; border-color:#2c2c32; }
+.app.dark .aiLaunchModeBtn { color:#909098; }
+.app.dark .aiLaunchModeBtn.active { background:#27272c; color:#60a5fa; box-shadow:0 2px 8px #00000050; }
+.app.dark .aiLaunchWsChip { background:#18181c; border-color:#2c2c32; }
+.app.dark .aiLaunchWsChip:hover { border-color:#4f8eff; background:#222228; }
+.app.dark .aiLaunchWsChip.active { border-color:#4f8eff; background:#1a2538; }
+.app.dark .aiLaunchChip { background:#18181c; border-color:#2c2c32; color:#d4d4dc; }
+.app.dark .aiLaunchChip:hover { border-color:#4f8eff; background:#222228; }
+.app.dark .aiLaunchChip.active { border-color:#4f8eff; background:#2d74ff; color:#ffffff; }
+
+/* Remote PC (PC-to-PC Remote Desktop) */
+.rpcLocalPin { height:34px; padding:0 12px; border-radius:9px; border:1px solid #b8d3ff; background:#edf4ff; color:#125cec; font-size:13px; font-weight:500; gap:6px; flex-shrink:0; white-space:nowrap; }
+.rpcLocalPin:hover { background:#dfecff; border-color:#78a9ff; }
+.rpcLocalPin.warn { border-color:#f5c26b; background:#fffbeb; color:#b45309; }
+.rpcLocalPin.warn:hover { background:#fef3c7; }
+.rpcRefreshBtn { height:34px; padding:0 12px; border-radius:9px; border:1px solid #d1e0f7; background:#f4f8ff; color:#165fea; font-size:13px; font-weight:500; gap:6px; flex-shrink:0; white-space:nowrap; }
+.rpcRefreshBtn:hover { background:#e2eeff; border-color:#8cb6fe; }
+.rpcLocalCard { padding:11px 14px; border-radius:12px; border:1px solid #cfe0fb; background:#f3f8ff; gap:9px; }
+.rpcLocalCard.off { border-color:#dce5f2; background:#f8fafd; }
+.rpcLocalTop { gap:8px; align-items:center; width:100%; }
+.rpcLocalBottom { gap:12px; align-items:center; width:100%; flex-wrap:wrap; }
+.rpcMatchCodeRow { gap:8px; align-items:center; flex-wrap:wrap; }
+.rpcMatchCodeText { font-family:"Consolas","Segoe UI"; font-size:15px; color:#125cec; letter-spacing:0.4px; }
+.rpcMatchInputRow { gap:8px; align-items:center; }
+.rpcCodeBox { width:100%; padding:7px 10px; border-radius:10px; border:1px solid #c9daf7; background:#f4f8ff; gap:2px; }
+.rpcCodeBox:hover { background:#e2eeff; border-color:#8cb6fe; }
+.rpcCodeLabel { font-size:11px; color:#5f7391; }
+.rpcCodeValue { font-family:"Consolas","Segoe UI"; font-size:12.5px; color:#125cec; white-space:nowrap; }
+.rpcWarnDesc { white-space:normal; line-height:19px; text-align:left; }
+.rpcBody { gap:14px; padding:6px 4px 6px 0; }
+.rpcSection { gap:8px; }
+.rpcSecHead { gap:8px; align-items:center; }
+.rpcEmptyCard { padding:24px 18px; border-radius:12px; border:1px dashed #c5d8f7; background:#f7faff; gap:8px; }
+.rpcEmptyHint { text-align:center; white-space:normal; max-width:520px; line-height:19px; }
+.rpcHostList,.rpcDiscList { gap:8px; }
+.rpcHostCard { padding:12px 14px; border-radius:12px; border:1px solid #d5e3f8; background:#f8fbff; gap:12px; align-items:center; }
+.rpcHostCard:hover { border-color:#9fc1fd; background:#f2f7ff; }
+.rpcHostCard.active { border-color:#10b981; background:#edfcf7; }
+.rpcHostIcon { width:42px; height:42px; border-radius:11px; background:#eaf0f8; flex-shrink:0; }
+.rpcHostIcon.online { background:#e2efff; }
+.rpcHostInfo { min-width:0; gap:4px; }
+.rpcHostTitleRow { gap:8px; align-items:center; flex-wrap:wrap; }
+.rpcHostName { font-size:15px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:260px; }
+.rpcHostMeta { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.rpcBadges { gap:6px; align-items:center; flex-wrap:wrap; }
+.rpcPill { height:21px; padding:0 8px; border-radius:10px; gap:5px; font-size:11px; font-weight:600; flex-shrink:0; white-space:nowrap; }
+.rpcPill.live { background:#dffaf2; color:#059669; }
+.rpcPill .dot { width:6px; height:6px; border-radius:3px; flex-shrink:0; }
+.rpcHostActions { gap:7px; flex-shrink:0; align-items:center; }
+.rpcOpenBtn { height:32px; padding:0 13px; border-radius:8px; background:#1965f9; color:#ffffff; font-size:13px; font-weight:500; gap:6px; flex-shrink:0; white-space:nowrap; }
+.rpcOpenBtn:hover { background:#1252d6; }
+.rpcOpenBtn.live { background:#059669; }
+.rpcOpenBtn.live:hover { background:#047857; }
+.rpcDiscRow { padding:10px 13px; border-radius:11px; border:1px solid #dce7f7; background:#ffffff; gap:10px; align-items:center; }
+.rpcDiscRow:hover { border-color:#a5c4fa; background:#f6faff; }
+.rpcDiscIcon { width:34px; height:34px; border-radius:9px; background:#edf4ff; flex-shrink:0; }
+.rpcDiscEmpty { padding:12px 14px; border-radius:10px; border:1px dashed #d3e1f6; background:#f8fbff; gap:12px; align-items:center; }
+.rpcTipBar { padding:9px 12px; border-radius:10px; background:#f2f7ff; border:1px solid #dbe7fa; gap:8px; align-items:center; }
+.rpcTipText { white-space:normal; line-height:19px; }
+.rpcPairDialog { width:500px; max-width:92%; gap:12px; }
+.rpcModalBody { gap:10px; width:100%; }
+.rpcModalFooter { gap:8px; width:100%; align-items:center; padding-top:4px; }
+.rpcPortField { width:92px; flex-shrink:0; gap:4px; }
+.rpcWarnBox { padding:12px 14px; border-radius:10px; border:1px solid #f5c26b; background:#fffbeb; gap:6px; align-items:flex-start; }
+
+.app.dark .rpcLocalPin { border-color:#324a73; background:#1a2232; color:#60a5fa; }
+.app.dark .rpcLocalPin:hover { background:#222e42; border-color:#4f8eff; }
+.app.dark .rpcLocalPin.warn { border-color:#8a5a17; background:#2b220e; color:#fbbf24; }
+.app.dark .rpcLocalPin.warn:hover { background:#3a2d12; }
+.app.dark .rpcRefreshBtn { background:#1e1e22; border-color:#303038; color:#d4d4dc; }
+.app.dark .rpcRefreshBtn:hover { background:#27272c; border-color:#4f8eff; color:#f3f3f5; }
+.app.dark .rpcLocalCard { border-color:#2c2c32; background:#18181c; }
+.app.dark .rpcLocalCard.off { border-color:#27272d; background:#151518; }
+.app.dark .rpcMatchCodeText { color:#60a5fa; }
+.app.dark .rpcCodeBox { border-color:#303038; background:#1e1e22; }
+.app.dark .rpcCodeBox:hover { background:#27272c; border-color:#4f8eff; }
+.app.dark .rpcCodeLabel { color:#909098; }
+.app.dark .rpcCodeValue { color:#60a5fa; }
+.app.dark .rpcEmptyCard { border-color:#303038; background:#18181c; }
+.app.dark .rpcHostCard { border-color:#2c2c32; background:#1e1e22; }
+.app.dark .rpcHostCard:hover { border-color:#4f8eff; background:#25252b; }
+.app.dark .rpcHostCard.active { border-color:#158063; background:#0e261f; }
+.app.dark .rpcHostIcon { background:#27272c; }
+.app.dark .rpcHostIcon.online { background:#222a3a; }
+.app.dark .rpcPill.live { background:#0e2920; color:#34d399; }
+.app.dark .rpcOpenBtn { background:#2d74ff; color:#ffffff; }
+.app.dark .rpcOpenBtn:hover { background:#1e62e8; }
+.app.dark .rpcOpenBtn.live { background:#059669; }
+.app.dark .rpcOpenBtn.live:hover { background:#047857; }
+.app.dark .rpcDiscRow { border-color:#2c2c32; background:#18181c; }
+.app.dark .rpcDiscRow:hover { border-color:#4f8eff; background:#222228; }
+.app.dark .rpcDiscIcon { background:#27272c; }
+.app.dark .rpcDiscEmpty { border-color:#303038; background:#18181c; }
+.app.dark .rpcTipBar { background:#18181c; border-color:#2c2c32; }
+.app.dark .rpcWarnBox { border-color:#8a5a17; background:#2b220e; }

@@ -1,0 +1,12 @@
+# Copy this file to MobileHub/android/key.properties (gitignored) to sign local
+# release APKs with your own keystore. When omitted, Gradle falls back to the
+# default debug signing key so anyone can clone and build out of the box.
+#
+# Generate a keystore once with JDK keytool:
+#   keytool -genkeypair -v -keystore mobilehub-release.jks -storetype PKCS12 \
+#     -keyalg RSA -keysize 2048 -validity 9125 -alias mobilehub
+
+storePassword=CHANGE_ME
+keyPassword=CHANGE_ME
+keyAlias=mobilehub
+storeFile=C:/path/to/mobilehub-release.jks

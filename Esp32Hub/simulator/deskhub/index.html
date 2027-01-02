@@ -1,0 +1,556 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DeskHub · 桌面交互设计</title><style>*{box-sizing:border-box}
+:root{font-size:clamp(12px,min(1.28vw,2.04vh),21px);font-family:"Segoe UI Variable","Segoe UI","Microsoft YaHei UI","Microsoft YaHei",sans-serif;font-synthesis:weight}
+body{--accent:#145fff;--bg:#f7faff;--card:#fff;--bar:#e6f1ff;--ink:#0b1d3b;--muted:#526079;--line:#ccdaed;--thin:#e0e8f2;--tint:#e3efff;--btn:#fff;--ok:#10bc65;--warn:#ee9713;--dim:#9da7b7;--m0:#1970ff;--m1:#8e53ff;--m2:#00bda7;--radius:.72rem;--pad:1.32rem;--gap:1.12rem;--aside:13rem;background:var(--bg);color:var(--ink);margin:0;font-size:1.05rem;line-height:1.42;font-variant-numeric:tabular-nums;user-select:none}
+body.night{color-scheme:dark;--accent:#50efbc;--bg:#0b1014;--bar:#0b1014;--card:#0d1318;--ink:#f1f6f9;--muted:#b1bfcc;--dim:#808e9c;--line:#394b58;--thin:#283945;--tint:#17382e;--btn:#071a14;--ok:#52efb3;--warn:#ffbd54;--m0:#50efbc;--m1:#d98bff;--m2:#62b8fe;--pad:1.15rem;--radius:.52rem;--gap:1.15rem;--aside:0px}
+body.clay{--accent:#df5222;--bg:#f9f7f2;--bar:#f8f5f0;--card:#f9f7f2;--ink:#2a1c14;--line:#cdc6bb;--thin:#dcd5c9;--muted:#776f65;--dim:#99968c;--ok:#54812a;--warn:#cc661c;--tint:#fae6d8;--m0:#df5222;--m1:#94603b;--m2:#92834f;--radius:.34rem;--pad:1.45rem;--gap:1.28rem;--aside:4.85rem}
+body.enlarged{padding:2.6vh 3vw;background:#758294}
+button,select,input{font:inherit;color:inherit;border:none;outline-offset:3px;accent-color:var(--accent)}
+button{display:inline-flex;align-items:center;justify-content:center;gap:.55em;padding:0;background:none;cursor:pointer;white-space:nowrap;border-radius:var(--radius);transition:background .14s,filter .15s,color .15s}
+button:hover{color:var(--accent)}button:active{filter:brightness(.9)}button:disabled{opacity:.42;cursor:default}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--accent)}
+svg{display:block;flex:none}
+h1,h2,p,b,small,strong{margin:0}
+h1,h2,.flex,.line,.push,.route,.battery,.head,.dot,.styles,.brand,.chrome,header,footer,.filters,.pair,.setting,.slider,.level,.panelpath,.panelpath>div,.bigtime,.end{display:flex;align-items:center}
+.line,.head,.setting,.pair{justify-content:space-between}
+.flex,h2,.dot,.battery,.chrome,.route,.slider,.push,.panelpath{gap:.8em}
+.head .flex{gap:1.2rem}.head .dot{font-weight:550}
+h1{font-size:2.1rem;font-weight:720;letter-spacing:.015em}
+h2{font-size:1.5rem;font-weight:670;line-height:1.35;gap:.52em}
+h2 svg{width:1.12em;color:var(--muted)}
+strong{font-size:1.21rem;font-weight:650}
+small,p,.via,.listhead{color:var(--muted)}
+small{font-size:.96rem;display:block;margin-top:.18em}p{line-height:1.8;font-size:1rem}
+#app{height:100svh;min-height:38rem;display:grid;grid-template-columns:var(--aside) minmax(0,1fr);grid-template-rows:3.28rem 0 minmax(0,1fr) 2.72rem;background:var(--bg);overflow:hidden}
+.enlarged #app{height:94.8svh;border-radius:.9rem;box-shadow:0 7px 50px #0003}
+header,footer{grid-column:1/-1;justify-content:space-between;background:var(--bar);position:relative}
+header{padding-left:1.42rem;border-bottom:1px solid var(--line);grid-row:1}
+.brand{font-size:1.45rem;font-weight:700;letter-spacing:.012em;color:var(--ink);gap:.6em}
+.night .brand svg{color:var(--accent)}
+.chrome{gap:0;height:100%;font-size:.95em}
+.chrome span{padding-right:1.1rem;margin-right:.6rem;color:var(--muted);border-right:1px solid var(--line)}
+.chrome button{height:100%;width:3.25rem;border-radius:0}
+.chrome button:hover{background:var(--thin);color:var(--ink)}.chrome button:last-child:hover{background:#d33940;color:white}
+.styles{position:absolute;left:50%;transform:translateX(-50%);gap:.12rem;padding:.16rem;background:color-mix(in srgb,var(--ink) 6%,transparent);border-radius:.58rem}
+.styles button{font-size:.86rem;font-weight:570;height:1.93rem;padding:0 .9rem;border-radius:.43rem;color:var(--muted)}
+.styles button:hover,.styles .chosen{color:var(--ink);background:var(--card);box-shadow:0 1px 4px #0001}
+.styles i,.dot:before,.badge,.new{display:inline-block;height:.62em;width:.62em;border-radius:50%;flex:none;background:var(--dot)}
+.styles button:nth-child(1){--dot:#2971f8}.styles button:nth-child(2){--dot:#23c994}.styles button:nth-child(3){--dot:#ec6838}
+.night .styles .chosen{background:#29463f;color:var(--accent)}
+.dot{gap:.6em;white-space:nowrap}.dot:before{content:"";height:.68em;width:.68em}
+nav{display:flex}
+.blue .mainnav,.rail{grid-column:1;grid-row:3;flex-direction:column;background:linear-gradient(#e6f2ff,#deecfc);padding:1.5rem .78rem 1rem;gap:.24rem;overflow:auto}
+nav button{font-size:1.1rem;position:relative;font-weight:550;gap:.93em;min-height:3.15rem;flex:none}
+.blue nav button{justify-content:flex-start;padding-left:1.12rem}
+.blue nav button:last-child,.rail button:last-child{margin-top:auto}
+.blue nav button:last-child:before{position:absolute;content:"";height:1px;left:0;right:0;top:-.32rem;background:var(--line)}
+nav button:hover{background:var(--tint)}.blue nav .selected{background:#cce4ff;color:#0056de;font-weight:650}
+.badge,.new{background:var(--accent);width:.44em;height:.44em}.badge{position:absolute;right:1rem}
+main{grid-column:2;grid-row:3;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:var(--gap);padding:1.45rem;scrollbar-width:thin}
+.head{min-height:2.85rem;flex:none}
+footer{grid-row:4;border-top:1px solid var(--line);justify-content:flex-start;gap:1.55rem;padding:0 1.5rem;font-size:.95rem;white-space:nowrap}
+footer>span:not(:first-child,:last-child){border-left:1px solid var(--line);padding-left:1.45rem}
+footer>span:last-child{margin-left:auto;color:var(--muted)}footer small{color:var(--accent);margin:0}
+.card,.panelpath>div{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:var(--pad);min-width:0}
+section.card{flex:none}
+.plain,.primary,.tint,.keycap,.select{padding:.58em 1.05em;border-radius:var(--radius);font-weight:580;border:1px solid var(--line);font-size:1.02rem;min-height:2.7rem}
+.head .plain[title]{padding:.48em .75em}
+.primary{background:var(--accent);color:var(--btn);border-color:transparent}
+.tint,.keycap{background:var(--tint);border-color:color-mix(in srgb,var(--accent) 44%,var(--line));color:var(--accent)}
+.keycap{color:var(--ink);font-family:"Segoe UI",sans-serif;min-width:6.1rem;white-space:nowrap}
+.link{color:var(--accent);font-size:1.03rem;font-weight:540;gap:.18em}
+.plain:hover,.filters button:hover,.inbox button:hover,.recent button:hover,.task:not(.listhead):hover{background:var(--tint)}
+.tint:hover,.link:hover{filter:brightness(.9)}.primary:hover{color:var(--btn);filter:brightness(1.09)}
+.tiles,.bluegrid,.nightgrid,.columns,.voicegrid,.extensions{display:grid;gap:var(--gap)}
+.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tile{display:flex;justify-content:flex-start;gap:1rem;min-height:6.35rem;text-align:left;padding:1rem}
+.tile:hover{border-color:var(--accent)}
+.tileico,.logo{display:grid;place-items:center;border-radius:.8rem;flex:none}
+.tileico{height:3.9rem;width:3.9rem;color:var(--hue,var(--accent));background:color-mix(in srgb,currentColor 12%,var(--card))}
+.t0{--hue:var(--m0)}.t1{--hue:var(--m1)}.t2{--hue:var(--m2)}
+.number{font-size:1.09rem;font-weight:570;line-height:1.25;color:var(--ink)}
+.number strong{display:block;font-size:2rem;font-weight:680}
+.graph{display:block;flex:1;min-width:0;width:100%;height:100%;overflow:visible}
+.tile .graph{width:25%;height:3.9rem;align-self:flex-end}
+.bluegrid{grid-template-columns:2.05fr 1fr;grid-template-rows:minmax(20rem,1fr) minmax(6.4rem,19%);flex:1}
+.devicecard{display:flex;align-items:center;flex-direction:column;justify-content:space-evenly;gap:.65rem}
+.devicecard h2{align-self:flex-start}.devicecard>strong{font-size:1.55rem}
+.devicecard .tint{width:72%;padding:.53rem}
+.battery{gap:.55em}.battery svg:first-child{color:var(--ok)}.battery svg:last-child{color:var(--accent);margin-left:.5rem}
+.bluegrid .devicecard{grid-column:2;grid-row:1/3;justify-content:space-between;padding:1.1rem 1.2rem 1.8rem}
+.device{width:min(14.5rem,86%,26vh);aspect-ratio:1;border-radius:50%;padding:3px;background:linear-gradient(140deg,#e0e7ee,#484e54 27%,#abb0b7 44%,#44484f 70%,#e4e8ec);box-shadow:0 .68rem 1.1rem #0e223936,0 1px 2px #1119}
+.glass{background:linear-gradient(155deg,#1b1e20,#000 52%);border-radius:50%;color:#69f9cf;position:relative;height:100%;box-shadow:inset 0 0 0 3px #212326;container-type:inline-size;overflow:hidden}
+.glass>svg{width:92%;position:absolute;inset:4%}
+.glass>span,.glass>strong{position:absolute;top:28%;width:100%;text-align:center;font-size:8cqw;color:white}
+.glass>strong{top:37%;font-size:17.5cqw;color:#60efbe}
+.glass>div{position:absolute;left:18%;width:64%;height:18%;top:60%;--m0:#55f5c0}
+.tasks{display:flex;flex-direction:column;min-height:0}
+.tasks .line{padding-bottom:.7rem}
+.task{display:grid;grid-template-columns:minmax(0,1fr) 6rem 5.2rem;text-align:left;align-items:center;gap:.8em;flex:1;width:100%;border-radius:0;min-height:3.6rem}
+.task+.task{border-top:1px solid var(--thin)}
+.task time,.inbox time{font-size:1rem;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.blue .task time{border-left:1px solid var(--thin);padding-right:.3em}
+.task .dot{font-size:1rem}
+.caption,.task .flex{min-width:0}
+.caption small,.caption strong,.recent span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.logo{width:3.15rem;height:3.15rem;background:#edf3ff}
+.logo svg{width:64%;height:64%}
+.l1{background:#f2f2ff}.l2{background:#eef3fd}.l3{background:#e0faf1;color:#0c9d76}
+.minisound{display:flex;justify-content:space-between;gap:1.25rem;align-items:center}
+.minisound button:first-child{text-align:left;gap:1rem}
+.route{white-space:nowrap;font-size:1.02rem}
+.minisound h2{margin-bottom:.5rem;font-size:1.35rem}
+.bars{height:3.7rem;display:flex;align-items:center;gap:1.38%;min-width:0;color:var(--accent)}
+.bars i{flex:1;height:var(--h);background:currentColor;border-radius:50px;min-height:.21rem}
+.minisound .bars{align-items:flex-end;gap:3%;flex:1;height:3rem}.minisound .bars i{border-radius:.15rem;background:linear-gradient(var(--accent),#8bd5ff)}
+.night #app,.clay #app{grid-template-rows:3rem 3.25rem 1fr 2.78rem}
+.night .mainnav,.clay .mainnav{grid-column:1/-1;grid-row:2;justify-content:space-around;border-bottom:1px solid var(--line);padding:0 .6rem}
+.night .mainnav button,.clay .mainnav button{font-size:1.05em;flex:1;border-radius:0;gap:.65em;min-height:0}
+.mainnav .selected{color:var(--accent)}
+body:not(.blue) .mainnav .selected{box-shadow:inset 0 -.17rem var(--accent)}
+body:not(.blue) nav .badge{right:5%;top:25%}
+.night main{padding:1.1rem}.night .head{min-height:2.2rem}
+.night h1,.clay h1{font-size:1.7rem}.night .head select{min-height:2.25rem}
+.night footer{font-family:Consolas,"Microsoft YaHei UI",sans-serif}
+.night .dot{color:var(--dot)}
+.night .keycap{background:transparent}
+.telemetry{display:grid;grid-template-columns:20% minmax(0,1fr) 25%;gap:1.6rem;min-height:14.7rem;padding:1.35rem}
+.summary{display:flex;flex-direction:column;justify-content:center;padding-left:.25rem}
+.summary .flex{gap:.7rem}.summary small{margin:0;white-space:nowrap;font-size:.95rem}
+.summary strong,.sideStats strong{font-size:4.15rem;letter-spacing:-.04em;color:var(--accent);font-family:Bahnschrift,"Segoe UI",sans-serif;line-height:1.3;margin:.2rem 0}
+.summary b{font-size:1.3rem}
+.pair{font-size:1.03rem;max-width:12.5rem;line-height:1.54;font-family:Consolas,monospace}
+.pair span{color:var(--muted);font: .96rem "Microsoft YaHei UI",sans-serif}
+.plot{display:grid;grid-template-columns:2.8rem minmax(0,1fr);grid-template-rows:minmax(0,1fr) 1.15rem;gap:.55rem;font:.85rem Consolas,monospace;color:var(--muted);padding-top:.4rem;min-width:0}
+.yaxis{display:flex;flex-direction:column;justify-content:space-between;text-align:right;margin:-.4rem 0}
+.xaxis{grid-column:2;display:flex;justify-content:space-between}
+.gridplot{background-image:linear-gradient(var(--thin) 1px,transparent 1px),linear-gradient(90deg,var(--thin) 1px,transparent 1px);background-size:100% 20%,16.66667% 100%;border-right:1px solid var(--line);border-bottom:1px solid var(--line);position:relative}
+.gridplot .graph{position:absolute;inset:0}
+.sideStats{display:flex;flex-direction:column;border-left:1px solid var(--line);padding-left:1.7rem;justify-content:space-between}
+.sideStats button{display:block;text-align:left;flex:1;border-radius:0}
+.sideStats button+button{padding-top:.7rem;border-top:1px solid var(--line);margin-top:.5rem}
+.sideStats button>div{display:flex;align-items:center;gap:.65em;font-size:1.15rem;font-weight:650}
+.sideStats strong{font-size:2.65rem;margin:0}
+.sideStats .graph{width:45%;height:3rem}
+.nightgrid{grid-template-columns:1.08fr 1fr;flex:1;min-height:18.35rem}
+.nightgrid .task{grid-template-columns:1.8rem minmax(0,1fr) 25% 20%;min-height:2.4rem;font-size:1rem}
+.nightgrid .task time{text-align:left;font-family:Consolas,monospace;font-size:1.1rem;color:var(--ink)}
+.nightgrid .listhead{font-size:.92rem;border-bottom:1px solid var(--line)}
+.nightgrid .task strong{font-size:1.1rem;font-weight:560}.nightgrid .task .flex{gap:.6em}
+.night .logo{background:transparent;color:white}.nightgrid .logo{height:1.5rem;width:1.5rem}.nightgrid .logo svg{height:100%;width:100%}
+.compact,.flow{display:flex;flex-direction:column;justify-content:space-between;gap:1rem}
+.panelpath{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:1rem}
+.panelpath>div{padding:.9rem;gap:.95rem;justify-content:center}
+.panelpath strong{font-size:1.16rem}
+.panelpath small{font-size:.92rem;margin-top:.1rem}
+.meter{height:1rem;background:var(--thin);overflow:hidden;mask-image:repeating-linear-gradient(90deg,#000 0 4.75%,transparent 4.75% 5%)}
+.meter div{height:100%;background:var(--accent)}
+.nightgrid .meter{mask-image:repeating-linear-gradient(90deg,#000 0 1.52%,transparent 1.52% 2.35%);height:1.58rem}
+.push .primary{font-size:1.25rem;flex:1;gap:.8em;min-height:3.5rem;touch-action:none}
+.nightgrid .push{border:1px solid var(--line);border-radius:var(--radius);padding-right:1.1rem;gap:1.1rem}.nightgrid .push .primary{font-size:1.5rem}
+.clay .rail{background:var(--bar);border-right:1px solid var(--line);padding:.84rem .45rem;gap:.65rem}
+.rail button{min-height:3.7rem;font-size:1.3rem}
+.rail .selected{background:var(--accent);color:white}
+.clay .p0{padding:0}
+.paper{display:grid;grid-template-columns:minmax(0,1.67fr) minmax(0,1fr);min-height:100%}
+.paperMain,.paper aside{display:flex;flex-direction:column;padding:2rem;gap:1.36rem;min-width:0}
+.paperMain{justify-content:space-between}
+.paper aside{border-left:1px solid var(--line);background:#f1eee7;justify-content:space-evenly}
+.paper .card{border:0;padding:0;background:none}
+.bigtime{gap:2.1rem;white-space:nowrap}.bigtime strong{font:700 6.3rem/1.03 Bahnschrift,Consolas,monospace;letter-spacing:-.04em;font-stretch:condensed;color:#17120e}
+.bigtime span{border-left:1px solid #837d76;font-size:1.4rem;padding-left:1.55rem}
+.clay h2{font-size:1.48rem}
+.clay h2:before{content:"";display:block;width:.28rem;height:1.08em;background:var(--accent);margin-right:.2rem}
+.paper .tasks{flex:1}
+.clay .logo{background:none;border-right:1px solid var(--line);border-radius:0;color:var(--ink);padding-right:.84rem;width:3.8rem;height:2.45rem}
+.clay .logo svg{height:95%;width:95%}
+.paper .task{grid-template-columns:minmax(0,1fr) 23% 17%;min-height:3.7rem}
+.paper .task .flex{gap:1.32rem}
+.paper .tasks .line{padding-bottom:.6rem}
+.recent{border-top:1px solid var(--line);padding-top:1.1rem}
+.recent h2{margin-bottom:.7rem}.recent button{display:flex;justify-content:flex-start;width:100%;font-size:1rem;text-align:left;padding:.22rem 0}
+.recent time{color:var(--muted);padding:0 .8rem 0 .25rem;border-right:1px solid var(--line);margin-right:.6rem}
+.loadrow{display:grid;justify-content:stretch;gap:.5rem;text-align:left;font-size:1.25rem}
+.loadrow .meter{mask-image:repeating-linear-gradient(90deg,#000 0 9.36%,transparent 9.36% 10%)}
+.clay .mainnav button:not(.selected),.night .mainnav button:not(.selected),.blue .mainnav button:not(.selected){font-weight:450}
+.blue .minisound .bars i{height:calc(22% + var(--h))}
+.clay .l2 svg{filter:grayscale(1) sepia(1) brightness(.55)}
+.clay .bigtime strong{font-stretch:normal;letter-spacing:-.035em}
+@media(min-width:901px){
+ .blue .head h1{font-size:2.28rem}
+ .night .compact .push button.primary{min-height:4.3rem}
+ .bluegrid .logo{width:3.48rem;height:3.48rem}
+ .sideStats .graph{height:3.35rem}
+}
+@media(min-width:741px){
+ main.p2{padding:1rem 1.35rem;gap:.85rem}
+ .p2 .voicegrid{gap:1rem;--pad:1.06rem}
+ .p2 .setting{min-height:3rem;padding:.32rem 0}
+ .p2 .setting .keycap{min-height:2.2rem;padding:.35em .8em}
+ .p2 .instructions p{font-size:.85rem;line-height:1.57;margin-top:.4em}
+ .p2 .settings h2,.p2 .instructions h2{margin-bottom:.32rem}
+ .p2 .join .qr{width:min(9.6rem,17vh)}
+ .p2 .join{gap:.06rem}
+ .p2 .flow{gap:.7rem}
+ .p2 .flow .bars{height:2.4rem}
+ .p2 .panelpath>div{padding:.55rem}
+ .p2 .push .primary{min-height:3rem}
+ .p2 .select select{min-height:2.24rem;padding-top:.25rem;padding-bottom:.25rem}
+ .p2 .head{min-height:2.4rem}
+}
+@media(min-width:741px) and (max-width:1150px){.bigtime{gap:1.14rem}.clay .bigtime strong{font-size:4.6rem}.paperMain{padding:1.3rem}}
+.loadrow .meter{height:.85rem;background:#d2cec6}
+.paper .compact{border-top:1px solid var(--line);padding-top:1.45rem;border-radius:0;gap:1.14rem}
+.paper .battery{font-size:1rem}
+.paper .bars{height:3.45rem}
+.clay .keycap{background:none;border-color:#938c7e}
+.paper .primary{min-height:3.1rem}
+.voicegrid{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);flex:1;grid-template-rows:auto 1fr}
+.voicegrid .bars{height:3.15rem;gap:.75%}
+@media(min-width:901px) and (min-aspect-ratio:8/5){
+ .night main.p0{padding-block:.9rem;gap:.85rem}
+ .night .p0 .telemetry{min-height:14rem;padding-block:1.05rem}
+ .p2 .voicegrid{--pad:.92rem;gap:.85rem}
+ .p2 .setting{min-height:2.8rem}
+ .p2 .join .qr{width:15vh}
+ .p2 .instructions p{margin-top:.2rem}
+ .p2 .head .plain,.p2 .head .primary{min-height:2.3rem;padding-block:.4rem}
+ .p2 .panelpath>div{padding-block:.42rem}
+ .p2 .flow{gap:.54rem}
+}
+body.stopped .bars i{height:3px;background:var(--dim);opacity:.48}
+@media(max-width:740px){.clay .bigtime strong{font-size:clamp(36px,13vw,60px)}}
+.level small{margin:0}.level{margin-bottom:-.35rem}
+.join{display:flex;flex-direction:column;align-items:center;gap:.22rem;justify-content:center}
+.join h2{align-self:flex-start;margin-bottom:.18rem}
+.join .qr{width:min(12rem,21vh);aspect-ratio:1;background:#fff;border-radius:.5rem;display:grid;place-items:center;padding:.4rem}
+.qr svg{width:100%;height:100%}
+.join p{font-size:.87rem}.join strong,.join small{user-select:text}
+.setting{min-height:3.7rem;gap:1em;padding:.58rem 0}
+.setting+.setting{border-top:1px solid var(--thin)}
+.setting small{margin-top:.2rem;font-size:.87rem}
+.settings h2,.instructions h2{margin-bottom:.68rem}
+.settings .setting+h2{margin-top:1.5rem}
+.instructions p{margin-top:.55rem;font-size:.9rem}
+.select{position:relative;display:inline-flex;align-items:center;padding:0;min-height:0;background:var(--card)}
+.select svg{position:absolute;right:.7rem;pointer-events:none}
+select{appearance:none;cursor:pointer;padding:.48em 2.35rem .48em .84em;min-height:2.5rem;background:none}
+option{background:var(--card)}
+.slider output{width:3em;text-align:right}.slider input{width:10rem}
+.toggle{width:2.54rem;height:1.44rem;position:relative;border-radius:3rem;background:var(--dim)}
+.toggle i{height:1.08rem;width:1.08rem;border-radius:50%;position:absolute;left:.17rem;background:white}
+.toggle.yes{background:var(--accent)}.toggle.yes i{left:1.28rem;background:var(--btn)}
+.filters{gap:.5rem;flex-wrap:wrap}.filters button{min-width:4.8rem;padding:.46rem .95rem}
+.all .task{grid-template-columns:1fr 20% 7rem 6rem 1.7rem;min-height:5rem;gap:1.7rem}
+.columns{grid-template-columns:2fr 3fr;flex:1}
+.devices .device{width:min(20rem,80%,38vh)}
+.inbox button{display:flex;width:100%;text-align:left;justify-content:flex-start;gap:1.2rem;padding:.84rem .2rem}
+.inbox button time{margin-left:auto}.inbox button>i{width:.6rem}
+.inbox .tileico{width:3.3rem;height:3.3rem}.inbox button+button{border-top:1px solid var(--thin);border-radius:0}
+.extensions{grid-template-columns:repeat(3,minmax(0,1fr))}
+.extensions section{padding:1.7rem}
+.extensions h2{margin:1.5rem 0 .6rem}
+dialog{width:min(25rem,92vw);padding:1.6rem;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:1rem;box-shadow:0 24px 70px #0003}
+dialog::backdrop{background:#07122263;backdrop-filter:blur(4px)}
+dialog .line{margin-bottom:1.2rem}
+.end{justify-content:flex-end;margin-top:1.5rem}
+.alertDial{display:grid;justify-items:center;align-content:center;gap:1rem;aspect-ratio:1;border-radius:50%;background:#060907;color:#6ff7cc;border:4px solid #374541}
+.alertDial strong{font-size:2rem}.alertDial b,.alertDial span{color:white}
+kbd{display:inline-block;margin-top:1em;padding:.6em;background:var(--tint);border-radius:.4em}
+#toast{position:fixed;left:50%;bottom:4rem;transform:translate(-50%,.6rem);padding:.8rem 1.45rem;border-radius:.72rem;color:var(--bg);background:var(--ink);box-shadow:0 8px 20px #0002;opacity:0;transition:.24s;pointer-events:none}
+#toast.visible{opacity:1;transform:translate(-50%,0)}
+.live .talk{background:#e85d52;color:white}.live .bars i{animation:bounce .5s var(--k) infinite alternate ease-in-out}
+.live .compact .meter div{animation:level .48s infinite alternate}
+@keyframes bounce{from{transform:scaleY(.55)}to{transform:scaleY(1.34)}}
+@keyframes level{to{width:91%}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+@media(max-width:1060px){
+ .paperMain,.paper aside{padding:1.35rem}.bigtime strong{font-size:5.1rem}.bigtime span{font-size:1.1rem}
+ .panelpath{gap:.6rem}.panelpath>div{padding:.72rem;gap:.55rem}.panelpath strong{font-size:1.06rem}
+ .task{gap:.45rem}.bluegrid{grid-template-columns:2fr 1fr}.summary .flex{flex-wrap:wrap}
+ .summary small{font-size:.83rem}.chrome button{width:2.5rem}.all .task{gap:.6em}
+}
+@media(max-width:900px){
+ .blue #app{grid-template-columns:10.7rem 1fr}.blue .mainnav{padding:.85rem .5rem}.blue nav button{padding-left:.74rem}
+ main{padding:1rem}.nightgrid{grid-template-columns:1fr}.nightgrid .task{min-height:3rem}
+ .paper{grid-template-columns:1.48fr 1fr}.paper .task{grid-template-columns:minmax(0,1fr) 5rem 3.5rem}
+ .bigtime{gap:.9rem}.bigtime strong{font-size:4.5rem}.bigtime span{padding-left:.8rem}
+ .tile{padding:.7rem;gap:.6rem}.tile .tileico{height:2.6rem;width:2.6rem;font-size:.8rem}
+ .night .mainnav button{font-size:1rem}.minisound .bars{display:none}
+ .bluegrid{grid-template-columns:1.8fr 1fr}.bluegrid .task{grid-template-columns:minmax(0,1fr) 5.4rem 3.4rem}
+ .task .flex{gap:.6rem}.logo{width:2.6rem;height:2.6rem}.caption strong{font-size:1.08rem}
+ .blue .task time{border:0}.voicegrid{grid-template-columns:1.54fr 1fr}
+ .panelpath>div>svg{display:none}.mainnav .badge{display:none}.slider input{width:7rem}
+}
+@media(max-width:740px){
+ #app,.blue #app,.clay #app,.night #app{height:100svh;grid-template-columns:0 minmax(0,1fr);grid-template-rows:6.6rem 3.6rem minmax(0,1fr) 2.6rem}
+ .styles{top:3.55rem}.styles button{height:2.42rem;padding:0 1.05rem;font-size:1rem}
+ header{padding:.2rem 0 0 1rem;align-items:flex-start}.brand,.chrome{height:3rem}
+ .chrome span{font-size:.89em}.chrome button{width:2.35rem}
+ .blue .mainnav,.night .mainnav,.clay .mainnav{grid-column:1/-1;grid-row:2;overflow:auto;flex-direction:row;justify-content:flex-start;align-items:center;gap:.25rem;padding:0 .5rem;scrollbar-width:none;border-bottom:1px solid var(--line)}
+ .mainnav button,.blue nav button,.night .mainnav button,.clay .mainnav button{padding:0 1rem;flex:none;gap:.6rem;font-size:1rem;height:100%;margin:0}
+ .blue nav button:last-child:before,.rail,.minisound .tileico,footer>span:last-child{display:none}
+ main{padding:1rem;--gap:1rem;--pad:1rem}
+ .tiles{gap:.55rem}.tile .tileico{display:none}.tile{min-height:4.6rem}.number strong{font-size:1.52rem}.tile .graph{height:2.45rem}.number{font-size:.95rem}
+ .bluegrid,.nightgrid,.voicegrid,.columns,.paper,.extensions{display:flex;flex-direction:column}
+ .bluegrid .devicecard{order:4;gap:.9rem}.devicecard .tint{max-width:13rem}
+ .task,.paper .task{min-height:4.55rem}.all .task{grid-template-columns:minmax(0,1fr) 5rem 3.6rem 1rem}
+ .all .via{display:none}.all .task .logo{width:2.15rem;height:2.15rem}
+ .nightgrid .task{grid-template-columns:1rem minmax(0,1fr) 4.7rem 4.8rem;min-height:3.45rem}
+ .nightgrid .task strong{font-size:1rem}.nightgrid .logo{width:1.21rem;height:1.21rem}
+ .nightgrid .listhead{font-size:.85rem}.nightgrid .task time{font-size:.96rem}
+ .nightgrid .push .primary{font-size:1.16rem}.nightgrid{min-height:auto}
+ .telemetry{display:flex;flex-direction:column;gap:1.1rem;padding:1rem}.summary{display:grid;grid-template-columns:1fr auto}
+ .summary .flex{grid-column:1;grid-row:1/4}.summary strong{font-size:3.1rem;grid-column:1;grid-row:4}
+ .summary .pair{grid-column:2;min-width:10rem;gap:.7rem}
+ .plot{height:10rem}.sideStats{flex-direction:row;border:0;padding:0;gap:1.5rem}.sideStats button+button{margin:0;padding:0;border:none}
+ .sideStats strong{font-size:2rem}.sideStats .graph{height:2rem}
+ .paperMain,.paper aside{padding:1.3rem}.bigtime strong{font-size:4rem}.paper .task .flex{gap:.6rem}
+ .clay .logo{width:2.35rem;padding-right:.45rem}.bigtime span{font-size:1.04rem}
+ .settings,.instructions,.flow,.join,.compact{flex:none}.setting{font-size:1rem}
+ h1{font-size:1.68rem}h2{font-size:1.32rem}
+ .head .flex{gap:.6rem}.head .plain,.head .primary{font-size:.95rem}
+ .panelpath{gap:.4rem}.panelpath>div{padding:.78rem .3rem}.panelpath small{font-size:.83rem}
+ .panelpath strong{font-size:1.02rem}.voicegrid .flow{gap:1rem}.join{order:3}
+ .filters{gap:.25rem}.filters button{padding:.4rem .56rem;min-width:0}.devicecard{gap:1rem}
+ footer{gap:.74rem;font-size:.86rem;padding:0 .9rem}footer>span:not(:first-child,:last-child){padding-left:.8rem}
+ .enlarged{padding:0!important}.enlarged #app{height:100svh}
+}
+</style><body><div id="app"></div><dialog></dialog><div id="toast" role="status"></div><script>const art={"icons":{"House":"<path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/>","MessageSquareMore":"<path d=\"M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z\"/><path d=\"M12 11h.01\"/><path d=\"M16 11h.01\"/><path d=\"M8 11h.01\"/>","AudioLines":"<path d=\"M2 10v3\"/><path d=\"M6 6v11\"/><path d=\"M10 3v18\"/><path d=\"M14 8v7\"/><path d=\"M18 5v13\"/><path d=\"M22 10v3\"/>","Monitor":"<rect width=\"20\" height=\"14\" x=\"2\" y=\"3\" rx=\"2\"/><line x1=\"8\" x2=\"16\" y1=\"21\" y2=\"21\"/><line x1=\"12\" x2=\"12\" y1=\"17\" y2=\"21\"/>","Bell":"<path d=\"M10.268 21a2 2 0 0 0 3.464 0\"/><path d=\"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\"/>","Activity":"<path d=\"M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2\"/>","Blocks":"<path d=\"M10 22V7a1 1 0 0 0-1-1H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5a1 1 0 0 0-1-1H2\"/><rect x=\"14\" y=\"2\" width=\"8\" height=\"8\" rx=\"1\"/>","Settings":"<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","Layers":"<path d=\"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z\"/><path d=\"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12\"/><path d=\"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17\"/>","Cpu":"<path d=\"M12 20v2\"/><path d=\"M12 2v2\"/><path d=\"M17 20v2\"/><path d=\"M17 2v2\"/><path d=\"M2 12h2\"/><path d=\"M2 17h2\"/><path d=\"M2 7h2\"/><path d=\"M20 12h2\"/><path d=\"M20 17h2\"/><path d=\"M20 7h2\"/><path d=\"M7 20v2\"/><path d=\"M7 2v2\"/><rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"2\"/><rect x=\"8\" y=\"8\" width=\"8\" height=\"8\" rx=\"1\"/>","MemoryStick":"<path d=\"M12 12v-2\"/><path d=\"M12 18v-2\"/><path d=\"M16 12v-2\"/><path d=\"M16 18v-2\"/><path d=\"M2 11h1.5\"/><path d=\"M20 18v-2\"/><path d=\"M20.5 11H22\"/><path d=\"M4 18v-2\"/><path d=\"M8 12v-2\"/><path d=\"M8 18v-2\"/><rect x=\"2\" y=\"6\" width=\"20\" height=\"10\" rx=\"2\"/>","Gpu":"<path d=\"M2 17h18a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2H2\"/><path d=\"M2 21V3\"/><path d=\"M7 17v3a1 1 0 0 0 1 1h5a1 1 0 0 0 1-1v-3\"/><circle cx=\"16\" cy=\"11\" r=\"2\"/><circle cx=\"8\" cy=\"11\" r=\"2\"/>","BatteryFull":"<path d=\"M10 10v4\"/><path d=\"M14 10v4\"/><path d=\"M22 14v-4\"/><path d=\"M6 10v4\"/><rect x=\"2\" y=\"6\" width=\"16\" height=\"12\" rx=\"2\"/>","Wifi":"<path d=\"M12 20h.01\"/><path d=\"M2 8.82a15 15 0 0 1 20 0\"/><path d=\"M5 12.859a10 10 0 0 1 14 0\"/><path d=\"M8.5 16.429a5 5 0 0 1 7 0\"/>","ChevronRight":"<path d=\"m9 18 6-6-6-6\"/>","ChevronDown":"<path d=\"m6 9 6 6 6-6\"/>","RefreshCw":"<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\"/><path d=\"M21 3v5h-5\"/><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\"/><path d=\"M8 16H3v5\"/>","Mic":"<path d=\"M12 19v3\"/><path d=\"M19 10v2a7 7 0 0 1-14 0v-2\"/><rect x=\"9\" y=\"2\" width=\"6\" height=\"13\" rx=\"3\"/>","ArrowRight":"<path d=\"M5 12h14\"/><path d=\"m12 5 7 7-7 7\"/>","Cable":"<path d=\"M17 19a1 1 0 0 1-1-1v-2a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2a1 1 0 0 1-1 1z\"/><path d=\"M17 21v-2\"/><path d=\"M19 14V6.5a1 1 0 0 0-7 0v11a1 1 0 0 1-7 0V10\"/><path d=\"M21 21v-2\"/><path d=\"M3 5V3\"/><path d=\"M4 10a2 2 0 0 1-2-2V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2a2 2 0 0 1-2 2z\"/><path d=\"M7 5V3\"/>","Check":"<path d=\"M20 6 9 17l-5-5\"/>","CheckCheck":"<path d=\"M18 6 7 17l-5-5\"/><path d=\"m22 10-7.5 7.5L13 16\"/>","ArrowUpRight":"<path d=\"M7 7h10v10\"/><path d=\"M7 17 17 7\"/>","Clock3":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 6v6h4\"/>","X":"<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>","Play":"<path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\"/>","Pause":"<rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/><rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\"/>","Volume2":"<path d=\"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z\"/><path d=\"M16 9a5 5 0 0 1 0 6\"/><path d=\"M19.364 18.364a9 9 0 0 0 0-12.728\"/>","VolumeX":"<path d=\"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z\"/><line x1=\"22\" x2=\"16\" y1=\"9\" y2=\"15\"/><line x1=\"16\" x2=\"22\" y1=\"9\" y2=\"15\"/>","SlidersHorizontal":"<path d=\"M10 5H3\"/><path d=\"M12 19H3\"/><path d=\"M14 3v4\"/><path d=\"M16 17v4\"/><path d=\"M21 12h-9\"/><path d=\"M21 19h-5\"/><path d=\"M21 5h-7\"/><path d=\"M8 10v4\"/><path d=\"M8 12H3\"/>","Smartphone":"<rect width=\"14\" height=\"20\" x=\"5\" y=\"2\" rx=\"2\" ry=\"2\"/><path d=\"M12 18h.01\"/>","Radio":"<path d=\"M16.247 7.761a6 6 0 0 1 0 8.478\"/><path d=\"M19.075 4.933a10 10 0 0 1 0 14.134\"/><path d=\"M4.925 19.067a10 10 0 0 1 0-14.134\"/><path d=\"M7.753 16.239a6 6 0 0 1 0-8.478\"/><circle cx=\"12\" cy=\"12\" r=\"2\"/>","Keyboard":"<path d=\"M10 8h.01\"/><path d=\"M12 12h.01\"/><path d=\"M14 8h.01\"/><path d=\"M16 12h.01\"/><path d=\"M18 8h.01\"/><path d=\"M6 8h.01\"/><path d=\"M7 16h10\"/><path d=\"M8 12h.01\"/><rect width=\"20\" height=\"16\" x=\"2\" y=\"4\" rx=\"2\"/>","MousePointerClick":"<path d=\"M14 4.1 12 6\"/><path d=\"m5.1 8-2.9-.8\"/><path d=\"m6 12-1.9 2\"/><path d=\"M7.2 2.2 8 5.1\"/><path d=\"M9.037 9.69a.498.498 0 0 1 .653-.653l11 4.5a.5.5 0 0 1-.074.949l-4.349 1.041a1 1 0 0 0-.74.739l-1.04 4.35a.5.5 0 0 1-.95.074z\"/>","Sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2\"/><path d=\"M12 20v2\"/><path d=\"m4.93 4.93 1.41 1.41\"/><path d=\"m17.66 17.66 1.41 1.41\"/><path d=\"M2 12h2\"/><path d=\"M20 12h2\"/><path d=\"m6.34 17.66-1.41 1.41\"/><path d=\"m19.07 4.93-1.41 1.41\"/>","Moon":"<path d=\"M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401\"/>","Box":"<path d=\"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z\"/><path d=\"m3.3 7 8.7 5 8.7-5\"/><path d=\"M12 22V12\"/>","Timer":"<line x1=\"10\" x2=\"14\" y1=\"2\" y2=\"2\"/><line x1=\"12\" x2=\"15\" y1=\"14\" y2=\"11\"/><circle cx=\"12\" cy=\"14\" r=\"8\"/>","Folder":"<path d=\"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z\"/>","GitBranch":"<path d=\"M15 6a9 9 0 0 0-9 9V3\"/><circle cx=\"18\" cy=\"6\" r=\"3\"/><circle cx=\"6\" cy=\"18\" r=\"3\"/>","Repeat2":"<path d=\"m2 9 3-3 3 3\"/><path d=\"M13 18H7a2 2 0 0 1-2-2V6\"/><path d=\"m22 15-3 3-3-3\"/><path d=\"M11 6h6a2 2 0 0 1 2 2v10\"/>","ChartNoAxesCombined":"<path d=\"M12 16v5\"/><path d=\"M16 14v7\"/><path d=\"M20 10v11\"/><path d=\"m22 3-8.646 8.646a.5.5 0 0 1-.708 0L9.354 8.354a.5.5 0 0 0-.707 0L2 15\"/><path d=\"M4 18v3\"/><path d=\"M8 14v7\"/>","Plus":"<path d=\"M5 12h14\"/><path d=\"M12 5v14\"/>","CircleCheck":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m9 12 2 2 4-4\"/>","CircleHelp":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3\"/><path d=\"M12 17h.01\"/>","CirclePause":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"10\" x2=\"10\" y1=\"15\" y2=\"9\"/><line x1=\"14\" x2=\"14\" y1=\"15\" y2=\"9\"/>","CircleAlert":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\"/><line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\"/>","ShieldCheck":"<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/><path d=\"m9 12 2 2 4-4\"/>","CodeXml":"<path d=\"m18 16 4-4-4-4\"/><path d=\"m6 8-4 4 4 4\"/><path d=\"m14.5 4-5 16\"/>","MonitorDot":"<path d=\"M12 17v4\"/><path d=\"M22 12.307V15a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8.693\"/><path d=\"M8 21h8\"/><circle cx=\"19\" cy=\"6\" r=\"3\"/>","Plug":"<path d=\"M12 22v-5\"/><path d=\"M15 8V2\"/><path d=\"M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z\"/><path d=\"M9 8V2\"/>","Zap":"<path d=\"M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z\"/>","CalendarDays":"<path d=\"M8 2v4\"/><path d=\"M16 2v4\"/><rect width=\"18\" height=\"18\" x=\"3\" y=\"4\" rx=\"2\"/><path d=\"M3 10h18\"/><path d=\"M8 14h.01\"/><path d=\"M12 14h.01\"/><path d=\"M16 14h.01\"/><path d=\"M8 18h.01\"/><path d=\"M12 18h.01\"/><path d=\"M16 18h.01\"/>","CircleDot":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><circle cx=\"12\" cy=\"12\" r=\"1\"/>","Search":"<path d=\"m21 21-4.34-4.34\"/><circle cx=\"11\" cy=\"11\" r=\"8\"/>","History":"<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/><path d=\"M12 7v5l4 2\"/>","RotateCcw":"<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/>","Dot":"<circle cx=\"12.1\" cy=\"12.1\" r=\"1\"/>","ArrowLeft":"<path d=\"m12 19-7-7 7-7\"/><path d=\"M19 12H5\"/>","Power":"<path d=\"M12 2v10\"/><path d=\"M18.4 6.6a9 9 0 1 1-12.77.04\"/>","ListFilter":"<path d=\"M2 5h20\"/><path d=\"M6 12h12\"/><path d=\"M9 19h6\"/>","Unplug":"<path d=\"m19 5 3-3\"/><path d=\"m2 22 3-3\"/><path d=\"M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z\"/><path d=\"M7.5 13.5 10 11\"/><path d=\"M10.5 16.5 13 14\"/><path d=\"m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z\"/>","MonitorSmartphone":"<path d=\"M18 8V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h8\"/><path d=\"M10 19v-3.96 3.15\"/><path d=\"M7 19h5\"/><rect width=\"6\" height=\"10\" x=\"16\" y=\"12\" rx=\"2\"/>","Square":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/>","Minus":"<path d=\"M5 12h14\"/>","Maximize2":"<path d=\"M15 3h6v6\"/><path d=\"m21 3-7 7\"/><path d=\"m3 21 7-7\"/><path d=\"M9 21H3v-6\"/>","Minimize2":"<path d=\"m14 10 7-7\"/><path d=\"M20 10h-6V4\"/><path d=\"m3 21 7-7\"/><path d=\"M4 14h6v6\"/>","PanelLeftOpen":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M9 3v18\"/><path d=\"m14 9 3 3-3 3\"/>","BellRing":"<path d=\"M10.268 21a2 2 0 0 0 3.464 0\"/><path d=\"M22 8c0-2.3-.8-4.3-2-6\"/><path d=\"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\"/><path d=\"M4 2C2.8 3.7 2 5.7 2 8\"/>","BellOff":"<path d=\"M10.268 21a2 2 0 0 0 3.464 0\"/><path d=\"M17 17H4a1 1 0 0 1-.74-1.673C4.59 13.956 6 12.499 6 8a6 6 0 0 1 .258-1.742\"/><path d=\"m2 2 20 20\"/><path d=\"M8.668 3.01A6 6 0 0 1 18 8c0 2.687.77 4.653 1.707 6.05\"/>","Globe":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\"/><path d=\"M2 12h20\"/>","Network":"<rect x=\"16\" y=\"16\" width=\"6\" height=\"6\" rx=\"1\"/><rect x=\"2\" y=\"16\" width=\"6\" height=\"6\" rx=\"1\"/><rect x=\"9\" y=\"2\" width=\"6\" height=\"6\" rx=\"1\"/><path d=\"M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3\"/><path d=\"M12 12V8\"/>","HardDrive":"<path d=\"M10 16h.01\"/><path d=\"M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z\"/><path d=\"M21.946 12.013H2.054\"/><path d=\"M6 16h.01\"/>","Gauge":"<path d=\"m12 14 4-4\"/><path d=\"M3.34 19a10 10 0 1 1 17.32 0\"/>","Headphones":"<path d=\"M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3\"/>","Copy":"<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/>","QrCode":"<rect width=\"5\" height=\"5\" x=\"3\" y=\"3\" rx=\"1\"/><rect width=\"5\" height=\"5\" x=\"16\" y=\"3\" rx=\"1\"/><rect width=\"5\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\"/><path d=\"M21 16h-3a2 2 0 0 0-2 2v3\"/><path d=\"M21 21v.01\"/><path d=\"M12 7v3a2 2 0 0 1-2 2H7\"/><path d=\"M3 12h.01\"/><path d=\"M12 3h.01\"/><path d=\"M12 16v.01\"/><path d=\"M16 12h1\"/><path d=\"M21 12v.01\"/><path d=\"M12 21v-1\"/>","PanelTop":"<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M3 9h18\"/>","Server":"<rect width=\"20\" height=\"8\" x=\"2\" y=\"2\" rx=\"2\" ry=\"2\"/><rect width=\"20\" height=\"8\" x=\"2\" y=\"14\" rx=\"2\" ry=\"2\"/><line x1=\"6\" x2=\"6.01\" y1=\"6\" y2=\"6\"/><line x1=\"6\" x2=\"6.01\" y1=\"18\" y2=\"18\"/>","Signal":"<path d=\"M2 20h.01\"/><path d=\"M7 20v-4\"/><path d=\"M12 20v-8\"/><path d=\"M17 20V8\"/><path d=\"M22 4v16\"/>","Ellipsis":"<circle cx=\"12\" cy=\"12\" r=\"1\"/><circle cx=\"19\" cy=\"12\" r=\"1\"/><circle cx=\"5\" cy=\"12\" r=\"1\"/>"},"logos":["<svg height=\"1em\" style=\"flex:none;line-height:1\" viewBox=\"0 0 24 24\" width=\"1em\" xmlns=\"http://www.w3.org/2000/svg\"><title>Codex</title><path d=\"M19.503 0H4.496A4.496 4.496 0 000 4.496v15.007A4.496 4.496 0 004.496 24h15.007A4.496 4.496 0 0024 19.503V4.496A4.496 4.496 0 0019.503 0z\" fill=\"#fff\"></path><path d=\"M9.064 3.344a4.578 4.578 0 012.285-.312c1 .115 1.891.54 2.673 1.275.01.01.024.017.037.021a.09.09 0 00.043 0 4.55 4.55 0 013.046.275l.047.022.116.057a4.581 4.581 0 012.188 2.399c.209.51.313 1.041.315 1.595a4.24 4.24 0 01-.134 1.223.123.123 0 00.03.115c.594.607.988 1.33 1.183 2.17.289 1.425-.007 2.71-.887 3.854l-.136.166a4.548 4.548 0 01-2.201 1.388.123.123 0 00-.081.076c-.191.551-.383 1.023-.74 1.494-.9 1.187-2.222 1.846-3.711 1.838-1.187-.006-2.239-.44-3.157-1.302a.107.107 0 00-.105-.024c-.388.125-.78.143-1.204.138a4.441 4.441 0 01-1.945-.466 4.544 4.544 0 01-1.61-1.335c-.152-.202-.303-.392-.414-.617a5.81 5.81 0 01-.37-.961 4.582 4.582 0 01-.014-2.298.124.124 0 00.006-.056.085.085 0 00-.027-.048 4.467 4.467 0 01-1.034-1.651 3.896 3.896 0 01-.251-1.192 5.189 5.189 0 01.141-1.6c.337-1.112.982-1.985 1.933-2.618.212-.141.413-.251.601-.33.215-.089.43-.164.646-.227a.098.098 0 00.065-.066 4.51 4.51 0 01.829-1.615 4.535 4.535 0 011.837-1.388zm3.482 10.565a.637.637 0 000 1.272h3.636a.637.637 0 100-1.272h-3.636zM8.462 9.23a.637.637 0 00-1.106.631l1.272 2.224-1.266 2.136a.636.636 0 101.095.649l1.454-2.455a.636.636 0 00.005-.64L8.462 9.23z\" fill=\"url(#lobe-icons-codex-_R_0_)\"></path><defs><linearGradient gradientUnits=\"userSpaceOnUse\" id=\"lobe-icons-codex-_R_0_\" x1=\"12\" x2=\"12\" y1=\"3\" y2=\"21\"><stop stop-color=\"#B1A7FF\"></stop><stop offset=\".5\" stop-color=\"#7A9DFF\"></stop><stop offset=\"1\" stop-color=\"#3941FF\"></stop></linearGradient></defs></svg>","<svg height=\"1em\" style=\"flex:none;line-height:1\" viewBox=\"0 0 24 24\" width=\"1em\" xmlns=\"http://www.w3.org/2000/svg\"><title>Antigravity</title><mask height=\"23\" id=\"lobe-icons-antigravity-0-_R_0_\" maskUnits=\"userSpaceOnUse\" width=\"24\" x=\"0\" y=\"1\"><path d=\"M21.751 22.607c1.34 1.005 3.35.335 1.508-1.508C17.73 15.74 18.904 1 12.037 1 5.17 1 6.342 15.74.815 21.1c-2.01 2.009.167 2.511 1.507 1.506 5.192-3.517 4.857-9.714 9.715-9.714 4.857 0 4.522 6.197 9.714 9.715z\" fill=\"#fff\"></path></mask><g mask=\"url(#lobe-icons-antigravity-0-_R_0_)\"><g filter=\"url(#lobe-icons-antigravity-1-_R_0_)\"><path d=\"M-1.018-3.992c-.408 3.591 2.686 6.89 6.91 7.37 4.225.48 7.98-2.043 8.387-5.633.408-3.59-2.686-6.89-6.91-7.37-4.225-.479-7.98 2.043-8.387 5.633z\" fill=\"#FFE432\"></path></g><g filter=\"url(#lobe-icons-antigravity-2-_R_0_)\"><path d=\"M15.269 7.747c1.058 4.557 5.691 7.374 10.348 6.293 4.657-1.082 7.575-5.653 6.516-10.21-1.058-4.556-5.691-7.374-10.348-6.292-4.657 1.082-7.575 5.653-6.516 10.21z\" fill=\"#FC413D\"></path></g><g filter=\"url(#lobe-icons-antigravity-3-_R_0_)\"><path d=\"M-12.443 10.804c1.338 4.703 7.36 7.11 13.453 5.378 6.092-1.733 9.947-6.95 8.61-11.652C8.282-.173 2.26-2.58-3.833-.848-9.925.884-13.78 6.1-12.443 10.804z\" fill=\"#00B95C\"></path></g><g filter=\"url(#lobe-icons-antigravity-4-_R_0_)\"><path d=\"M-12.443 10.804c1.338 4.703 7.36 7.11 13.453 5.378 6.092-1.733 9.947-6.95 8.61-11.652C8.282-.173 2.26-2.58-3.833-.848-9.925.884-13.78 6.1-12.443 10.804z\" fill=\"#00B95C\"></path></g><g filter=\"url(#lobe-icons-antigravity-5-_R_0_)\"><path d=\"M-7.608 14.703c3.352 3.424 9.126 3.208 12.896-.483 3.77-3.69 4.108-9.459.756-12.883C2.69-2.087-3.083-1.871-6.853 1.82c-3.77 3.69-4.108 9.458-.755 12.883z\" fill=\"#00B95C\"></path></g><g filter=\"url(#lobe-icons-antigravity-6-_R_0_)\"><path d=\"M9.932 27.617c1.04 4.482 5.384 7.303 9.7 6.3 4.316-1.002 6.971-5.448 5.93-9.93-1.04-4.483-5.384-7.304-9.7-6.301-4.316 1.002-6.971 5.448-5.93 9.93z\" fill=\"#3186FF\"></path></g><g filter=\"url(#lobe-icons-antigravity-7-_R_0_)\"><path d=\"M2.572-8.185C.392-3.329 2.778 2.472 7.9 4.771c5.122 2.3 11.042.227 13.222-4.63 2.18-4.855-.205-10.656-5.327-12.955-5.122-2.3-11.042-.227-13.222 4.63z\" fill=\"#FBBC04\"></path></g><g filter=\"url(#lobe-icons-antigravity-8-_R_0_)\"><path d=\"M-3.267 38.686c-5.277-2.072 3.742-19.117 5.984-24.83 2.243-5.712 8.34-8.664 13.616-6.592 5.278 2.071 11.533 13.482 9.29 19.195-2.242 5.713-23.613 14.298-28.89 12.227z\" fill=\"#3186FF\"></path></g><g filter=\"url(#lobe-icons-antigravity-9-_R_0_)\"><path d=\"M28.71 17.471c-1.413 1.649-5.1.808-8.236-1.878-3.135-2.687-4.531-6.201-3.118-7.85 1.412-1.649 5.1-.808 8.235 1.878s4.532 6.2 3.119 7.85z\" fill=\"#749BFF\"></path></g><g filter=\"url(#lobe-icons-antigravity-10-_R_0_)\"><path d=\"M18.163 9.077c5.81 3.93 12.502 4.19 14.946.577 2.443-3.612-.287-9.727-6.098-13.658-5.81-3.931-12.502-4.19-14.946-.577-2.443 3.612.287 9.727 6.098 13.658z\" fill=\"#FC413D\"></path></g><g filter=\"url(#lobe-icons-antigravity-11-_R_0_)\"><path d=\"M-.915 2.684c-1.44 3.473-.97 6.967 1.05 7.804 2.02.837 4.824-1.3 6.264-4.772 1.44-3.473.97-6.967-1.05-7.804-2.02-.837-4.824 1.3-6.264 4.772z\" fill=\"#FFEE48\"></path></g></g><defs><filter color-interpolation-filters=\"sRGB\" filterUnits=\"userSpaceOnUse\" height=\"17.587\" id=\"lobe-icons-antigravity-1-_R_0_\" width=\"19.838\" x=\"-3.288\" y=\"-11.917\"><feFlood flood-opacity=\"0\" result=\"BackgroundImageFix\"></feFlood><feBlend in=\"SourceGraphic\" in2=\"BackgroundImageFix\" result=\"shape\"></feBlend><feGaussianBlur result=\"effect1_foregroundBlur_977_115\" stdDeviation=\"1.117\"></feGaussianBlur></filter><filter color-interpolation-filters=\"sRGB\" filterUnits=\"userSpaceOnUse\" height=\"38.565\" id=\"lobe-icons-antigravity-2-_R_0_\" width=\"38.9\" x=\"4.251\" y=\"-13.493\"><feFlood flood-opacity=\"0\" result=\"BackgroundImageFix\"></feFlood><feBlend in=\"SourceGraphic\" in2=\"BackgroundImageFix\" result=\"shape\"></feBlend><feGaussianBlur result=\"effect1_foregroundBlur_977_115\" stdDeviation=\"5.4\"></feGaussianBlur></filter><filter color-interpolation-filters=\"sRGB\" filterUnits=\"userSpaceOnUse\" height=\"36.517\" id=\"lobe-icons-antigravity-3-_R_0_\" width=\"40.955\" x=\"-21.889\" y=\"-10.592\"><feFlood flood-opacity=\"0\" result=\"BackgroundImageFix\"></feFlood><feBlend in=\"SourceGraphic\" in2=\"BackgroundImageFix\" result=\"shape\"></feBlend><feGaussianBlur result=\"effect1_foregroundBlur_977_115\" stdDeviation=\"4.591\"></feGaussianBlur></filter><filter color-interpolation-filters=\"sRGB\" filterUnits=\"userSpaceOnUse\" height=\"36.517\" id=\"lobe-icons-antigravity-4-_R_0_\" width=\"40.955\" x=\"-21.889\" y=\"-10.592\"><feFlood flood-opacity=\"0\" result=\"BackgroundImageFix\"></feFlood><feBlend in=\"SourceGraphic\" in2=\"BackgroundImageFix\" result=\"shape\"></feBlend><feGaussianBlur result=\"effect1_foregroundBlur_977_115\" stdDeviation=\"4.591\"></feGaussianBlur></filter><filter color-interpolation-filters=\"sRGB\" filterUnits=\"userSpaceOnUse\" height=\"36.595\" id=\"lobe-icons-antigravity-5-_R_0_\" width=\"36.632\" x=\"-19.099\" y=\"-10.278\"><feFlood flood-opacity=\"0\" result=\"BackgroundImageFix\"></feFlood><feBlend in=\"SourceGraphic\" in2=\"BackgroundImageFix\" result=\"shape\"></feBlend><feGaussianBlur result=\"effect1_foregroundBlur_977_115\" stdDeviation=\"4.591\"></feGaussianBlur></filter><filter color-interpolation-filters=\"sRGB\" filterUnits=\"userSpaceOnUse\" height=\"34.087\" id=\"lobe-icons-antigravity-6-_R_0_\" width=\"33.533\" x=\".981\" y=\"8.758\"><feFlood flood-opacity=\"0\" result=\"BackgroundImageFix\"></feFlood><feBlend in=\"SourceGraphic\" in2=\"BackgroundImageFix\" result=\"shape\"></feBlend><feGaussianBlur result=\"effect1_foregroundBlur_977_115\" stdDeviation=\"4.363\"></feGaussianBlur></filter><filter color-interpolation-filters=\"sRGB\" filterUnits=\"userSpaceOnUse\" height=\"35.276\" id=\"lobe-icons-antigravity-7-_R_0_\" width=\"35.978\" x=\"-6.143\" y=\"-21.659\"><feFlood flood-opacity=\"0\" result=\"BackgroundImageFix\"></feFlood><feBlend in=\"SourceGraphic\" in2=\"BackgroundImageFix\" result=\"shape\"></feBlend><feGaussianBlur result=\"effect1_foregroundBlur_977_115\" stdDeviation=\"3.954\"></feGaussianBlur></filter><filter color-interpolation-filters=\"sRGB\" filterUnits=\"userSpaceOnUse\" height=\"46.523\" id=\"lobe-icons-antigravity-8-_R_0_\" width=\"45.114\" x=\"-11.96\" y=\"-.46\"><feFlood flood-opacity=\"0\" result=\"BackgroundImageFix\"></feFlood><feBlend in=\"SourceGraphic\" in2=\"BackgroundImageFix\" result=\"shape\"></feBlend><feGaussianBlur result=\"effect1_foregroundBlur_977_115\" stdDeviation=\"3.531\"></feGaussianBlur></filter><filter color-interpolation-filters=\"sRGB\" filterUnits=\"userSpaceOnUse\" height=\"24.054\" id=\"lobe-icons-antigravity-9-_R_0_\" width=\"25.094\" x=\"10.485\" y=\".58\"><feFlood flood-opacity=\"0\" result=\"BackgroundImageFix\"></feFlood><feBlend in=\"SourceGraphic\" in2=\"BackgroundImageFix\" result=\"shape\"></feBlend><feGaussianBlur result=\"effect1_foregroundBlur_977_115\" stdDeviation=\"3.159\"></feGaussianBlur></filter><filter color-interpolation-filters=\"sRGB\" filterUnits=\"userSpaceOnUse\" height=\"30.007\" id=\"lobe-icons-antigravity-10-_R_0_\" width=\"33.508\" x=\"5.833\" y=\"-12.467\"><feFlood flood-opacity=\"0\" result=\"BackgroundImageFix\"></feFlood><feBlend in=\"SourceGraphic\" in2=\"BackgroundImageFix\" result=\"shape\"></feBlend><feGaussianBlur result=\"effect1_foregroundBlur_977_115\" stdDeviation=\"2.669\"></feGaussianBlur></filter><filter color-interpolation-filters=\"sRGB\" filterUnits=\"userSpaceOnUse\" height=\"26.151\" id=\"lobe-icons-antigravity-11-_R_0_\" width=\"22.194\" x=\"-8.355\" y=\"-8.876\"><feFlood flood-opacity=\"0\" result=\"BackgroundImageFix\"></feFlood><feBlend in=\"SourceGraphic\" in2=\"BackgroundImageFix\" result=\"shape\"></feBlend><feGaussianBlur result=\"effect1_foregroundBlur_977_115\" stdDeviation=\"3.303\"></feGaussianBlur></filter></defs></svg>","<svg height=\"1em\" style=\"flex:none;line-height:1\" viewBox=\"0 0 24 24\" width=\"1em\" xmlns=\"http://www.w3.org/2000/svg\"><title>DeepSeek</title><path d=\"M23.748 4.482c-.254-.124-.364.113-.512.234-.051.039-.094.09-.137.136-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.156-.708-.311-.955-.65-.172-.241-.219-.51-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.093.172.187.129.323-.082.28-.18.552-.266.833-.055.179-.137.217-.329.14a5.526 5.526 0 01-1.736-1.18c-.857-.828-1.631-1.742-2.597-2.458a11.365 11.365 0 00-.689-.471c-.985-.957.13-1.743.388-1.836.27-.098.093-.432-.779-.428-.872.004-1.67.295-2.687.684a3.055 3.055 0 01-.465.137 9.597 9.597 0 00-2.883-.102c-1.885.21-3.39 1.102-4.497 2.623C.082 8.606-.231 10.684.152 12.85c.403 2.284 1.569 4.175 3.36 5.653 1.858 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.133-.284 4.994-1.86.47.234.962.327 1.78.397.63.059 1.236-.03 1.705-.128.735-.156.684-.837.419-.961-2.155-1.004-1.682-.595-2.113-.926 1.096-1.296 2.746-2.642 3.392-7.003.05-.347.007-.565 0-.845-.004-.17.035-.237.23-.256a4.173 4.173 0 001.545-.475c1.396-.763 1.96-2.015 2.093-3.517.02-.23-.004-.467-.247-.588zM11.581 18c-2.089-1.642-3.102-2.183-3.52-2.16-.392.024-.321.471-.235.763.09.288.207.486.371.739.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.167-1.361-.802-2.5-1.86-3.301-3.307-.774-1.393-1.224-2.887-1.298-4.482-.02-.386.093-.522.477-.592a4.696 4.696 0 011.529-.039c2.132.312 3.946 1.265 5.468 2.774.868.86 1.525 1.887 2.202 2.891.72 1.066 1.494 2.082 2.48 2.914.348.292.625.514.891.677-.802.09-2.14.11-3.054-.614zm1-6.44a.306.306 0 01.415-.287.302.302 0 01.2.288.306.306 0 01-.31.307.303.303 0 01-.304-.308zm3.11 1.596c-.2.081-.399.151-.59.16a1.245 1.245 0 01-.798-.254c-.274-.23-.47-.358-.552-.758a1.73 1.73 0 01.016-.588c.07-.327-.008-.537-.239-.727-.187-.156-.426-.199-.688-.199a.559.559 0 01-.254-.078c-.11-.054-.2-.19-.114-.358.028-.054.16-.186.192-.21.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.391.451.462.576.685.914.176.265.336.537.445.848.067.195-.019.354-.25.452z\" fill=\"#4D6BFE\"></path></svg>","<svg fill=\"currentColor\" fill-rule=\"evenodd\" height=\"1em\" style=\"flex:none;line-height:1\" viewBox=\"0 0 24 24\" width=\"1em\" xmlns=\"http://www.w3.org/2000/svg\"><title>OpenAI</title><path d=\"M9.205 8.658v-2.26c0-.19.072-.333.238-.428l4.543-2.616c.619-.357 1.356-.523 2.117-.523 2.854 0 4.662 2.212 4.662 4.566 0 .167 0 .357-.024.547l-4.71-2.759a.797.797 0 00-.856 0l-5.97 3.473zm10.609 8.8V12.06c0-.333-.143-.57-.429-.737l-5.97-3.473 1.95-1.118a.433.433 0 01.476 0l4.543 2.617c1.309.76 2.189 2.378 2.189 3.948 0 1.808-1.07 3.473-2.76 4.163zM7.802 12.703l-1.95-1.142c-.167-.095-.239-.238-.239-.428V5.899c0-2.545 1.95-4.472 4.591-4.472 1 0 1.927.333 2.712.928L8.23 5.067c-.285.166-.428.404-.428.737v6.898zM12 15.128l-2.795-1.57v-3.33L12 8.658l2.795 1.57v3.33L12 15.128zm1.796 7.23c-1 0-1.927-.332-2.712-.927l4.686-2.712c.285-.166.428-.404.428-.737v-6.898l1.974 1.142c.167.095.238.238.238.428v5.233c0 2.545-1.974 4.472-4.614 4.472zm-5.637-5.303l-4.544-2.617c-1.308-.761-2.188-2.378-2.188-3.948A4.482 4.482 0 014.21 6.327v5.423c0 .333.143.571.428.738l5.947 3.449-1.95 1.118a.432.432 0 01-.476 0zm-.262 3.9c-2.688 0-4.662-2.021-4.662-4.519 0-.19.024-.38.047-.57l4.686 2.71c.286.167.571.167.856 0l5.97-3.448v2.26c0 .19-.07.333-.237.428l-4.543 2.616c-.619.357-1.356.523-2.117.523zm5.899 2.83a5.947 5.947 0 005.827-4.756C22.287 18.339 24 15.84 24 13.296c0-1.665-.713-3.282-1.998-4.448.119-.5.19-.999.19-1.498 0-3.401-2.759-5.947-5.946-5.947-.642 0-1.26.095-1.88.31A5.962 5.962 0 0010.205 0a5.947 5.947 0 00-5.827 4.757C1.713 5.447 0 7.945 0 10.49c0 1.666.713 3.283 1.998 4.448-.119.5-.19 1-.19 1.499 0 3.401 2.759 5.946 5.946 5.946.642 0 1.26-.095 1.88-.309a5.96 5.96 0 004.162 1.713z\"></path></svg>"],"qr":"<svg version=\"1.1\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 82 82\"  preserveAspectRatio=\"xMinYMin meet\"><rect width=\"100%\" height=\"100%\" fill=\"white\" cx=\"0\" cy=\"0\"/><path d=\"M4,4l2,0 0,2 -2,0 0,-2z M6,4l2,0 0,2 -2,0 0,-2z M8,4l2,0 0,2 -2,0 0,-2z M10,4l2,0 0,2 -2,0 0,-2z M12,4l2,0 0,2 -2,0 0,-2z M14,4l2,0 0,2 -2,0 0,-2z M16,4l2,0 0,2 -2,0 0,-2z M24,4l2,0 0,2 -2,0 0,-2z M26,4l2,0 0,2 -2,0 0,-2z M28,4l2,0 0,2 -2,0 0,-2z M30,4l2,0 0,2 -2,0 0,-2z M32,4l2,0 0,2 -2,0 0,-2z M36,4l2,0 0,2 -2,0 0,-2z M38,4l2,0 0,2 -2,0 0,-2z M40,4l2,0 0,2 -2,0 0,-2z M50,4l2,0 0,2 -2,0 0,-2z M52,4l2,0 0,2 -2,0 0,-2z M56,4l2,0 0,2 -2,0 0,-2z M64,4l2,0 0,2 -2,0 0,-2z M66,4l2,0 0,2 -2,0 0,-2z M68,4l2,0 0,2 -2,0 0,-2z M70,4l2,0 0,2 -2,0 0,-2z M72,4l2,0 0,2 -2,0 0,-2z M74,4l2,0 0,2 -2,0 0,-2z M76,4l2,0 0,2 -2,0 0,-2z M4,6l2,0 0,2 -2,0 0,-2z M16,6l2,0 0,2 -2,0 0,-2z M20,6l2,0 0,2 -2,0 0,-2z M24,6l2,0 0,2 -2,0 0,-2z M30,6l2,0 0,2 -2,0 0,-2z M32,6l2,0 0,2 -2,0 0,-2z M40,6l2,0 0,2 -2,0 0,-2z M42,6l2,0 0,2 -2,0 0,-2z M44,6l2,0 0,2 -2,0 0,-2z M46,6l2,0 0,2 -2,0 0,-2z M48,6l2,0 0,2 -2,0 0,-2z M64,6l2,0 0,2 -2,0 0,-2z M76,6l2,0 0,2 -2,0 0,-2z M4,8l2,0 0,2 -2,0 0,-2z M8,8l2,0 0,2 -2,0 0,-2z M10,8l2,0 0,2 -2,0 0,-2z M12,8l2,0 0,2 -2,0 0,-2z M16,8l2,0 0,2 -2,0 0,-2z M22,8l2,0 0,2 -2,0 0,-2z M32,8l2,0 0,2 -2,0 0,-2z M38,8l2,0 0,2 -2,0 0,-2z M40,8l2,0 0,2 -2,0 0,-2z M44,8l2,0 0,2 -2,0 0,-2z M46,8l2,0 0,2 -2,0 0,-2z M48,8l2,0 0,2 -2,0 0,-2z M52,8l2,0 0,2 -2,0 0,-2z M54,8l2,0 0,2 -2,0 0,-2z M64,8l2,0 0,2 -2,0 0,-2z M68,8l2,0 0,2 -2,0 0,-2z M70,8l2,0 0,2 -2,0 0,-2z M72,8l2,0 0,2 -2,0 0,-2z M76,8l2,0 0,2 -2,0 0,-2z M4,10l2,0 0,2 -2,0 0,-2z M8,10l2,0 0,2 -2,0 0,-2z M10,10l2,0 0,2 -2,0 0,-2z M12,10l2,0 0,2 -2,0 0,-2z M16,10l2,0 0,2 -2,0 0,-2z M20,10l2,0 0,2 -2,0 0,-2z M22,10l2,0 0,2 -2,0 0,-2z M24,10l2,0 0,2 -2,0 0,-2z M26,10l2,0 0,2 -2,0 0,-2z M28,10l2,0 0,2 -2,0 0,-2z M34,10l2,0 0,2 -2,0 0,-2z M38,10l2,0 0,2 -2,0 0,-2z M40,10l2,0 0,2 -2,0 0,-2z M44,10l2,0 0,2 -2,0 0,-2z M46,10l2,0 0,2 -2,0 0,-2z M52,10l2,0 0,2 -2,0 0,-2z M54,10l2,0 0,2 -2,0 0,-2z M56,10l2,0 0,2 -2,0 0,-2z M58,10l2,0 0,2 -2,0 0,-2z M60,10l2,0 0,2 -2,0 0,-2z M64,10l2,0 0,2 -2,0 0,-2z M68,10l2,0 0,2 -2,0 0,-2z M70,10l2,0 0,2 -2,0 0,-2z M72,10l2,0 0,2 -2,0 0,-2z M76,10l2,0 0,2 -2,0 0,-2z M4,12l2,0 0,2 -2,0 0,-2z M8,12l2,0 0,2 -2,0 0,-2z M10,12l2,0 0,2 -2,0 0,-2z M12,12l2,0 0,2 -2,0 0,-2z M16,12l2,0 0,2 -2,0 0,-2z M20,12l2,0 0,2 -2,0 0,-2z M22,12l2,0 0,2 -2,0 0,-2z M24,12l2,0 0,2 -2,0 0,-2z M32,12l2,0 0,2 -2,0 0,-2z M34,12l2,0 0,2 -2,0 0,-2z M36,12l2,0 0,2 -2,0 0,-2z M38,12l2,0 0,2 -2,0 0,-2z M40,12l2,0 0,2 -2,0 0,-2z M48,12l2,0 0,2 -2,0 0,-2z M52,12l2,0 0,2 -2,0 0,-2z M60,12l2,0 0,2 -2,0 0,-2z M64,12l2,0 0,2 -2,0 0,-2z M68,12l2,0 0,2 -2,0 0,-2z M70,12l2,0 0,2 -2,0 0,-2z M72,12l2,0 0,2 -2,0 0,-2z M76,12l2,0 0,2 -2,0 0,-2z M4,14l2,0 0,2 -2,0 0,-2z M16,14l2,0 0,2 -2,0 0,-2z M22,14l2,0 0,2 -2,0 0,-2z M30,14l2,0 0,2 -2,0 0,-2z M32,14l2,0 0,2 -2,0 0,-2z M34,14l2,0 0,2 -2,0 0,-2z M42,14l2,0 0,2 -2,0 0,-2z M48,14l2,0 0,2 -2,0 0,-2z M50,14l2,0 0,2 -2,0 0,-2z M52,14l2,0 0,2 -2,0 0,-2z M60,14l2,0 0,2 -2,0 0,-2z M64,14l2,0 0,2 -2,0 0,-2z M76,14l2,0 0,2 -2,0 0,-2z M4,16l2,0 0,2 -2,0 0,-2z M6,16l2,0 0,2 -2,0 0,-2z M8,16l2,0 0,2 -2,0 0,-2z M10,16l2,0 0,2 -2,0 0,-2z M12,16l2,0 0,2 -2,0 0,-2z M14,16l2,0 0,2 -2,0 0,-2z M16,16l2,0 0,2 -2,0 0,-2z M20,16l2,0 0,2 -2,0 0,-2z M24,16l2,0 0,2 -2,0 0,-2z M28,16l2,0 0,2 -2,0 0,-2z M32,16l2,0 0,2 -2,0 0,-2z M36,16l2,0 0,2 -2,0 0,-2z M40,16l2,0 0,2 -2,0 0,-2z M44,16l2,0 0,2 -2,0 0,-2z M48,16l2,0 0,2 -2,0 0,-2z M52,16l2,0 0,2 -2,0 0,-2z M56,16l2,0 0,2 -2,0 0,-2z M60,16l2,0 0,2 -2,0 0,-2z M64,16l2,0 0,2 -2,0 0,-2z M66,16l2,0 0,2 -2,0 0,-2z M68,16l2,0 0,2 -2,0 0,-2z M70,16l2,0 0,2 -2,0 0,-2z M72,16l2,0 0,2 -2,0 0,-2z M74,16l2,0 0,2 -2,0 0,-2z M76,16l2,0 0,2 -2,0 0,-2z M20,18l2,0 0,2 -2,0 0,-2z M22,18l2,0 0,2 -2,0 0,-2z M26,18l2,0 0,2 -2,0 0,-2z M36,18l2,0 0,2 -2,0 0,-2z M52,18l2,0 0,2 -2,0 0,-2z M54,18l2,0 0,2 -2,0 0,-2z M60,18l2,0 0,2 -2,0 0,-2z M6,20l2,0 0,2 -2,0 0,-2z M10,20l2,0 0,2 -2,0 0,-2z M12,20l2,0 0,2 -2,0 0,-2z M14,20l2,0 0,2 -2,0 0,-2z M16,20l2,0 0,2 -2,0 0,-2z M20,20l2,0 0,2 -2,0 0,-2z M26,20l2,0 0,2 -2,0 0,-2z M30,20l2,0 0,2 -2,0 0,-2z M32,20l2,0 0,2 -2,0 0,-2z M34,20l2,0 0,2 -2,0 0,-2z M38,20l2,0 0,2 -2,0 0,-2z M40,20l2,0 0,2 -2,0 0,-2z M42,20l2,0 0,2 -2,0 0,-2z M44,20l2,0 0,2 -2,0 0,-2z M50,20l2,0 0,2 -2,0 0,-2z M52,20l2,0 0,2 -2,0 0,-2z M54,20l2,0 0,2 -2,0 0,-2z M58,20l2,0 0,2 -2,0 0,-2z M60,20l2,0 0,2 -2,0 0,-2z M62,20l2,0 0,2 -2,0 0,-2z M64,20l2,0 0,2 -2,0 0,-2z M68,20l2,0 0,2 -2,0 0,-2z M70,20l2,0 0,2 -2,0 0,-2z M74,20l2,0 0,2 -2,0 0,-2z M4,22l2,0 0,2 -2,0 0,-2z M8,22l2,0 0,2 -2,0 0,-2z M10,22l2,0 0,2 -2,0 0,-2z M12,22l2,0 0,2 -2,0 0,-2z M14,22l2,0 0,2 -2,0 0,-2z M18,22l2,0 0,2 -2,0 0,-2z M20,22l2,0 0,2 -2,0 0,-2z M22,22l2,0 0,2 -2,0 0,-2z M24,22l2,0 0,2 -2,0 0,-2z M26,22l2,0 0,2 -2,0 0,-2z M28,22l2,0 0,2 -2,0 0,-2z M30,22l2,0 0,2 -2,0 0,-2z M36,22l2,0 0,2 -2,0 0,-2z M40,22l2,0 0,2 -2,0 0,-2z M48,22l2,0 0,2 -2,0 0,-2z M50,22l2,0 0,2 -2,0 0,-2z M54,22l2,0 0,2 -2,0 0,-2z M62,22l2,0 0,2 -2,0 0,-2z M68,22l2,0 0,2 -2,0 0,-2z M70,22l2,0 0,2 -2,0 0,-2z M72,22l2,0 0,2 -2,0 0,-2z M74,22l2,0 0,2 -2,0 0,-2z M8,24l2,0 0,2 -2,0 0,-2z M10,24l2,0 0,2 -2,0 0,-2z M12,24l2,0 0,2 -2,0 0,-2z M16,24l2,0 0,2 -2,0 0,-2z M26,24l2,0 0,2 -2,0 0,-2z M30,24l2,0 0,2 -2,0 0,-2z M34,24l2,0 0,2 -2,0 0,-2z M38,24l2,0 0,2 -2,0 0,-2z M40,24l2,0 0,2 -2,0 0,-2z M42,24l2,0 0,2 -2,0 0,-2z M48,24l2,0 0,2 -2,0 0,-2z M50,24l2,0 0,2 -2,0 0,-2z M54,24l2,0 0,2 -2,0 0,-2z M62,24l2,0 0,2 -2,0 0,-2z M66,24l2,0 0,2 -2,0 0,-2z M70,24l2,0 0,2 -2,0 0,-2z M74,24l2,0 0,2 -2,0 0,-2z M76,24l2,0 0,2 -2,0 0,-2z M14,26l2,0 0,2 -2,0 0,-2z M18,26l2,0 0,2 -2,0 0,-2z M20,26l2,0 0,2 -2,0 0,-2z M24,26l2,0 0,2 -2,0 0,-2z M26,26l2,0 0,2 -2,0 0,-2z M32,26l2,0 0,2 -2,0 0,-2z M38,26l2,0 0,2 -2,0 0,-2z M48,26l2,0 0,2 -2,0 0,-2z M56,26l2,0 0,2 -2,0 0,-2z M58,26l2,0 0,2 -2,0 0,-2z M64,26l2,0 0,2 -2,0 0,-2z M66,26l2,0 0,2 -2,0 0,-2z M72,26l2,0 0,2 -2,0 0,-2z M74,26l2,0 0,2 -2,0 0,-2z M76,26l2,0 0,2 -2,0 0,-2z M10,28l2,0 0,2 -2,0 0,-2z M12,28l2,0 0,2 -2,0 0,-2z M14,28l2,0 0,2 -2,0 0,-2z M16,28l2,0 0,2 -2,0 0,-2z M20,28l2,0 0,2 -2,0 0,-2z M28,28l2,0 0,2 -2,0 0,-2z M30,28l2,0 0,2 -2,0 0,-2z M34,28l2,0 0,2 -2,0 0,-2z M36,28l2,0 0,2 -2,0 0,-2z M38,28l2,0 0,2 -2,0 0,-2z M42,28l2,0 0,2 -2,0 0,-2z M52,28l2,0 0,2 -2,0 0,-2z M60,28l2,0 0,2 -2,0 0,-2z M64,28l2,0 0,2 -2,0 0,-2z M76,28l2,0 0,2 -2,0 0,-2z M6,30l2,0 0,2 -2,0 0,-2z M10,30l2,0 0,2 -2,0 0,-2z M12,30l2,0 0,2 -2,0 0,-2z M14,30l2,0 0,2 -2,0 0,-2z M22,30l2,0 0,2 -2,0 0,-2z M26,30l2,0 0,2 -2,0 0,-2z M32,30l2,0 0,2 -2,0 0,-2z M38,30l2,0 0,2 -2,0 0,-2z M44,30l2,0 0,2 -2,0 0,-2z M46,30l2,0 0,2 -2,0 0,-2z M48,30l2,0 0,2 -2,0 0,-2z M50,30l2,0 0,2 -2,0 0,-2z M54,30l2,0 0,2 -2,0 0,-2z M58,30l2,0 0,2 -2,0 0,-2z M66,30l2,0 0,2 -2,0 0,-2z M68,30l2,0 0,2 -2,0 0,-2z M70,30l2,0 0,2 -2,0 0,-2z M72,30l2,0 0,2 -2,0 0,-2z M74,30l2,0 0,2 -2,0 0,-2z M4,32l2,0 0,2 -2,0 0,-2z M6,32l2,0 0,2 -2,0 0,-2z M10,32l2,0 0,2 -2,0 0,-2z M14,32l2,0 0,2 -2,0 0,-2z M16,32l2,0 0,2 -2,0 0,-2z M18,32l2,0 0,2 -2,0 0,-2z M20,32l2,0 0,2 -2,0 0,-2z M24,32l2,0 0,2 -2,0 0,-2z M28,32l2,0 0,2 -2,0 0,-2z M32,32l2,0 0,2 -2,0 0,-2z M34,32l2,0 0,2 -2,0 0,-2z M38,32l2,0 0,2 -2,0 0,-2z M40,32l2,0 0,2 -2,0 0,-2z M44,32l2,0 0,2 -2,0 0,-2z M54,32l2,0 0,2 -2,0 0,-2z M56,32l2,0 0,2 -2,0 0,-2z M58,32l2,0 0,2 -2,0 0,-2z M60,32l2,0 0,2 -2,0 0,-2z M64,32l2,0 0,2 -2,0 0,-2z M72,32l2,0 0,2 -2,0 0,-2z M76,32l2,0 0,2 -2,0 0,-2z M4,34l2,0 0,2 -2,0 0,-2z M6,34l2,0 0,2 -2,0 0,-2z M8,34l2,0 0,2 -2,0 0,-2z M10,34l2,0 0,2 -2,0 0,-2z M22,34l2,0 0,2 -2,0 0,-2z M32,34l2,0 0,2 -2,0 0,-2z M34,34l2,0 0,2 -2,0 0,-2z M36,34l2,0 0,2 -2,0 0,-2z M40,34l2,0 0,2 -2,0 0,-2z M46,34l2,0 0,2 -2,0 0,-2z M48,34l2,0 0,2 -2,0 0,-2z M52,34l2,0 0,2 -2,0 0,-2z M60,34l2,0 0,2 -2,0 0,-2z M62,34l2,0 0,2 -2,0 0,-2z M70,34l2,0 0,2 -2,0 0,-2z M72,34l2,0 0,2 -2,0 0,-2z M76,34l2,0 0,2 -2,0 0,-2z M4,36l2,0 0,2 -2,0 0,-2z M12,36l2,0 0,2 -2,0 0,-2z M16,36l2,0 0,2 -2,0 0,-2z M18,36l2,0 0,2 -2,0 0,-2z M20,36l2,0 0,2 -2,0 0,-2z M26,36l2,0 0,2 -2,0 0,-2z M32,36l2,0 0,2 -2,0 0,-2z M36,36l2,0 0,2 -2,0 0,-2z M46,36l2,0 0,2 -2,0 0,-2z M48,36l2,0 0,2 -2,0 0,-2z M52,36l2,0 0,2 -2,0 0,-2z M54,36l2,0 0,2 -2,0 0,-2z M58,36l2,0 0,2 -2,0 0,-2z M64,36l2,0 0,2 -2,0 0,-2z M70,36l2,0 0,2 -2,0 0,-2z M72,36l2,0 0,2 -2,0 0,-2z M76,36l2,0 0,2 -2,0 0,-2z M8,38l2,0 0,2 -2,0 0,-2z M24,38l2,0 0,2 -2,0 0,-2z M26,38l2,0 0,2 -2,0 0,-2z M32,38l2,0 0,2 -2,0 0,-2z M38,38l2,0 0,2 -2,0 0,-2z M42,38l2,0 0,2 -2,0 0,-2z M48,38l2,0 0,2 -2,0 0,-2z M50,38l2,0 0,2 -2,0 0,-2z M58,38l2,0 0,2 -2,0 0,-2z M62,38l2,0 0,2 -2,0 0,-2z M66,38l2,0 0,2 -2,0 0,-2z M74,38l2,0 0,2 -2,0 0,-2z M12,40l2,0 0,2 -2,0 0,-2z M16,40l2,0 0,2 -2,0 0,-2z M18,40l2,0 0,2 -2,0 0,-2z M20,40l2,0 0,2 -2,0 0,-2z M30,40l2,0 0,2 -2,0 0,-2z M32,40l2,0 0,2 -2,0 0,-2z M34,40l2,0 0,2 -2,0 0,-2z M36,40l2,0 0,2 -2,0 0,-2z M40,40l2,0 0,2 -2,0 0,-2z M46,40l2,0 0,2 -2,0 0,-2z M48,40l2,0 0,2 -2,0 0,-2z M52,40l2,0 0,2 -2,0 0,-2z M56,40l2,0 0,2 -2,0 0,-2z M58,40l2,0 0,2 -2,0 0,-2z M60,40l2,0 0,2 -2,0 0,-2z M62,40l2,0 0,2 -2,0 0,-2z M64,40l2,0 0,2 -2,0 0,-2z M70,40l2,0 0,2 -2,0 0,-2z M76,40l2,0 0,2 -2,0 0,-2z M4,42l2,0 0,2 -2,0 0,-2z M6,42l2,0 0,2 -2,0 0,-2z M8,42l2,0 0,2 -2,0 0,-2z M10,42l2,0 0,2 -2,0 0,-2z M14,42l2,0 0,2 -2,0 0,-2z M18,42l2,0 0,2 -2,0 0,-2z M24,42l2,0 0,2 -2,0 0,-2z M30,42l2,0 0,2 -2,0 0,-2z M32,42l2,0 0,2 -2,0 0,-2z M34,42l2,0 0,2 -2,0 0,-2z M36,42l2,0 0,2 -2,0 0,-2z M42,42l2,0 0,2 -2,0 0,-2z M50,42l2,0 0,2 -2,0 0,-2z M54,42l2,0 0,2 -2,0 0,-2z M56,42l2,0 0,2 -2,0 0,-2z M58,42l2,0 0,2 -2,0 0,-2z M60,42l2,0 0,2 -2,0 0,-2z M74,42l2,0 0,2 -2,0 0,-2z M4,44l2,0 0,2 -2,0 0,-2z M10,44l2,0 0,2 -2,0 0,-2z M14,44l2,0 0,2 -2,0 0,-2z M16,44l2,0 0,2 -2,0 0,-2z M18,44l2,0 0,2 -2,0 0,-2z M20,44l2,0 0,2 -2,0 0,-2z M22,44l2,0 0,2 -2,0 0,-2z M26,44l2,0 0,2 -2,0 0,-2z M30,44l2,0 0,2 -2,0 0,-2z M38,44l2,0 0,2 -2,0 0,-2z M40,44l2,0 0,2 -2,0 0,-2z M44,44l2,0 0,2 -2,0 0,-2z M50,44l2,0 0,2 -2,0 0,-2z M64,44l2,0 0,2 -2,0 0,-2z M66,44l2,0 0,2 -2,0 0,-2z M68,44l2,0 0,2 -2,0 0,-2z M70,44l2,0 0,2 -2,0 0,-2z M76,44l2,0 0,2 -2,0 0,-2z M10,46l2,0 0,2 -2,0 0,-2z M12,46l2,0 0,2 -2,0 0,-2z M20,46l2,0 0,2 -2,0 0,-2z M24,46l2,0 0,2 -2,0 0,-2z M26,46l2,0 0,2 -2,0 0,-2z M34,46l2,0 0,2 -2,0 0,-2z M38,46l2,0 0,2 -2,0 0,-2z M46,46l2,0 0,2 -2,0 0,-2z M50,46l2,0 0,2 -2,0 0,-2z M52,46l2,0 0,2 -2,0 0,-2z M54,46l2,0 0,2 -2,0 0,-2z M56,46l2,0 0,2 -2,0 0,-2z M58,46l2,0 0,2 -2,0 0,-2z M66,46l2,0 0,2 -2,0 0,-2z M68,46l2,0 0,2 -2,0 0,-2z M70,46l2,0 0,2 -2,0 0,-2z M74,46l2,0 0,2 -2,0 0,-2z M4,48l2,0 0,2 -2,0 0,-2z M8,48l2,0 0,2 -2,0 0,-2z M14,48l2,0 0,2 -2,0 0,-2z M16,48l2,0 0,2 -2,0 0,-2z M18,48l2,0 0,2 -2,0 0,-2z M20,48l2,0 0,2 -2,0 0,-2z M22,48l2,0 0,2 -2,0 0,-2z M28,48l2,0 0,2 -2,0 0,-2z M30,48l2,0 0,2 -2,0 0,-2z M38,48l2,0 0,2 -2,0 0,-2z M40,48l2,0 0,2 -2,0 0,-2z M42,48l2,0 0,2 -2,0 0,-2z M48,48l2,0 0,2 -2,0 0,-2z M50,48l2,0 0,2 -2,0 0,-2z M54,48l2,0 0,2 -2,0 0,-2z M58,48l2,0 0,2 -2,0 0,-2z M60,48l2,0 0,2 -2,0 0,-2z M64,48l2,0 0,2 -2,0 0,-2z M76,48l2,0 0,2 -2,0 0,-2z M6,50l2,0 0,2 -2,0 0,-2z M12,50l2,0 0,2 -2,0 0,-2z M20,50l2,0 0,2 -2,0 0,-2z M26,50l2,0 0,2 -2,0 0,-2z M28,50l2,0 0,2 -2,0 0,-2z M38,50l2,0 0,2 -2,0 0,-2z M40,50l2,0 0,2 -2,0 0,-2z M42,50l2,0 0,2 -2,0 0,-2z M44,50l2,0 0,2 -2,0 0,-2z M50,50l2,0 0,2 -2,0 0,-2z M52,50l2,0 0,2 -2,0 0,-2z M54,50l2,0 0,2 -2,0 0,-2z M62,50l2,0 0,2 -2,0 0,-2z M72,50l2,0 0,2 -2,0 0,-2z M74,50l2,0 0,2 -2,0 0,-2z M6,52l2,0 0,2 -2,0 0,-2z M10,52l2,0 0,2 -2,0 0,-2z M14,52l2,0 0,2 -2,0 0,-2z M16,52l2,0 0,2 -2,0 0,-2z M18,52l2,0 0,2 -2,0 0,-2z M22,52l2,0 0,2 -2,0 0,-2z M24,52l2,0 0,2 -2,0 0,-2z M28,52l2,0 0,2 -2,0 0,-2z M30,52l2,0 0,2 -2,0 0,-2z M36,52l2,0 0,2 -2,0 0,-2z M38,52l2,0 0,2 -2,0 0,-2z M40,52l2,0 0,2 -2,0 0,-2z M42,52l2,0 0,2 -2,0 0,-2z M50,52l2,0 0,2 -2,0 0,-2z M54,52l2,0 0,2 -2,0 0,-2z M58,52l2,0 0,2 -2,0 0,-2z M60,52l2,0 0,2 -2,0 0,-2z M62,52l2,0 0,2 -2,0 0,-2z M64,52l2,0 0,2 -2,0 0,-2z M74,52l2,0 0,2 -2,0 0,-2z M76,52l2,0 0,2 -2,0 0,-2z M4,54l2,0 0,2 -2,0 0,-2z M6,54l2,0 0,2 -2,0 0,-2z M8,54l2,0 0,2 -2,0 0,-2z M10,54l2,0 0,2 -2,0 0,-2z M12,54l2,0 0,2 -2,0 0,-2z M18,54l2,0 0,2 -2,0 0,-2z M22,54l2,0 0,2 -2,0 0,-2z M28,54l2,0 0,2 -2,0 0,-2z M32,54l2,0 0,2 -2,0 0,-2z M36,54l2,0 0,2 -2,0 0,-2z M44,54l2,0 0,2 -2,0 0,-2z M48,54l2,0 0,2 -2,0 0,-2z M50,54l2,0 0,2 -2,0 0,-2z M52,54l2,0 0,2 -2,0 0,-2z M54,54l2,0 0,2 -2,0 0,-2z M56,54l2,0 0,2 -2,0 0,-2z M62,54l2,0 0,2 -2,0 0,-2z M66,54l2,0 0,2 -2,0 0,-2z M68,54l2,0 0,2 -2,0 0,-2z M70,54l2,0 0,2 -2,0 0,-2z M72,54l2,0 0,2 -2,0 0,-2z M74,54l2,0 0,2 -2,0 0,-2z M4,56l2,0 0,2 -2,0 0,-2z M6,56l2,0 0,2 -2,0 0,-2z M8,56l2,0 0,2 -2,0 0,-2z M10,56l2,0 0,2 -2,0 0,-2z M14,56l2,0 0,2 -2,0 0,-2z M16,56l2,0 0,2 -2,0 0,-2z M20,56l2,0 0,2 -2,0 0,-2z M22,56l2,0 0,2 -2,0 0,-2z M24,56l2,0 0,2 -2,0 0,-2z M28,56l2,0 0,2 -2,0 0,-2z M30,56l2,0 0,2 -2,0 0,-2z M38,56l2,0 0,2 -2,0 0,-2z M42,56l2,0 0,2 -2,0 0,-2z M44,56l2,0 0,2 -2,0 0,-2z M46,56l2,0 0,2 -2,0 0,-2z M48,56l2,0 0,2 -2,0 0,-2z M52,56l2,0 0,2 -2,0 0,-2z M54,56l2,0 0,2 -2,0 0,-2z M58,56l2,0 0,2 -2,0 0,-2z M62,56l2,0 0,2 -2,0 0,-2z M66,56l2,0 0,2 -2,0 0,-2z M72,56l2,0 0,2 -2,0 0,-2z M74,56l2,0 0,2 -2,0 0,-2z M76,56l2,0 0,2 -2,0 0,-2z M4,58l2,0 0,2 -2,0 0,-2z M8,58l2,0 0,2 -2,0 0,-2z M10,58l2,0 0,2 -2,0 0,-2z M12,58l2,0 0,2 -2,0 0,-2z M14,58l2,0 0,2 -2,0 0,-2z M20,58l2,0 0,2 -2,0 0,-2z M22,58l2,0 0,2 -2,0 0,-2z M24,58l2,0 0,2 -2,0 0,-2z M26,58l2,0 0,2 -2,0 0,-2z M30,58l2,0 0,2 -2,0 0,-2z M32,58l2,0 0,2 -2,0 0,-2z M34,58l2,0 0,2 -2,0 0,-2z M38,58l2,0 0,2 -2,0 0,-2z M40,58l2,0 0,2 -2,0 0,-2z M42,58l2,0 0,2 -2,0 0,-2z M44,58l2,0 0,2 -2,0 0,-2z M48,58l2,0 0,2 -2,0 0,-2z M56,58l2,0 0,2 -2,0 0,-2z M64,58l2,0 0,2 -2,0 0,-2z M72,58l2,0 0,2 -2,0 0,-2z M74,58l2,0 0,2 -2,0 0,-2z M4,60l2,0 0,2 -2,0 0,-2z M10,60l2,0 0,2 -2,0 0,-2z M12,60l2,0 0,2 -2,0 0,-2z M16,60l2,0 0,2 -2,0 0,-2z M20,60l2,0 0,2 -2,0 0,-2z M24,60l2,0 0,2 -2,0 0,-2z M28,60l2,0 0,2 -2,0 0,-2z M32,60l2,0 0,2 -2,0 0,-2z M34,60l2,0 0,2 -2,0 0,-2z M36,60l2,0 0,2 -2,0 0,-2z M40,60l2,0 0,2 -2,0 0,-2z M42,60l2,0 0,2 -2,0 0,-2z M48,60l2,0 0,2 -2,0 0,-2z M50,60l2,0 0,2 -2,0 0,-2z M52,60l2,0 0,2 -2,0 0,-2z M54,60l2,0 0,2 -2,0 0,-2z M58,60l2,0 0,2 -2,0 0,-2z M60,60l2,0 0,2 -2,0 0,-2z M62,60l2,0 0,2 -2,0 0,-2z M64,60l2,0 0,2 -2,0 0,-2z M66,60l2,0 0,2 -2,0 0,-2z M68,60l2,0 0,2 -2,0 0,-2z M72,60l2,0 0,2 -2,0 0,-2z M74,60l2,0 0,2 -2,0 0,-2z M76,60l2,0 0,2 -2,0 0,-2z M20,62l2,0 0,2 -2,0 0,-2z M32,62l2,0 0,2 -2,0 0,-2z M34,62l2,0 0,2 -2,0 0,-2z M36,62l2,0 0,2 -2,0 0,-2z M38,62l2,0 0,2 -2,0 0,-2z M48,62l2,0 0,2 -2,0 0,-2z M58,62l2,0 0,2 -2,0 0,-2z M60,62l2,0 0,2 -2,0 0,-2z M68,62l2,0 0,2 -2,0 0,-2z M70,62l2,0 0,2 -2,0 0,-2z M4,64l2,0 0,2 -2,0 0,-2z M6,64l2,0 0,2 -2,0 0,-2z M8,64l2,0 0,2 -2,0 0,-2z M10,64l2,0 0,2 -2,0 0,-2z M12,64l2,0 0,2 -2,0 0,-2z M14,64l2,0 0,2 -2,0 0,-2z M16,64l2,0 0,2 -2,0 0,-2z M22,64l2,0 0,2 -2,0 0,-2z M24,64l2,0 0,2 -2,0 0,-2z M26,64l2,0 0,2 -2,0 0,-2z M30,64l2,0 0,2 -2,0 0,-2z M32,64l2,0 0,2 -2,0 0,-2z M36,64l2,0 0,2 -2,0 0,-2z M38,64l2,0 0,2 -2,0 0,-2z M40,64l2,0 0,2 -2,0 0,-2z M46,64l2,0 0,2 -2,0 0,-2z M48,64l2,0 0,2 -2,0 0,-2z M50,64l2,0 0,2 -2,0 0,-2z M56,64l2,0 0,2 -2,0 0,-2z M60,64l2,0 0,2 -2,0 0,-2z M64,64l2,0 0,2 -2,0 0,-2z M68,64l2,0 0,2 -2,0 0,-2z M76,64l2,0 0,2 -2,0 0,-2z M4,66l2,0 0,2 -2,0 0,-2z M16,66l2,0 0,2 -2,0 0,-2z M20,66l2,0 0,2 -2,0 0,-2z M24,66l2,0 0,2 -2,0 0,-2z M28,66l2,0 0,2 -2,0 0,-2z M30,66l2,0 0,2 -2,0 0,-2z M32,66l2,0 0,2 -2,0 0,-2z M38,66l2,0 0,2 -2,0 0,-2z M42,66l2,0 0,2 -2,0 0,-2z M48,66l2,0 0,2 -2,0 0,-2z M50,66l2,0 0,2 -2,0 0,-2z M52,66l2,0 0,2 -2,0 0,-2z M54,66l2,0 0,2 -2,0 0,-2z M60,66l2,0 0,2 -2,0 0,-2z M68,66l2,0 0,2 -2,0 0,-2z M70,66l2,0 0,2 -2,0 0,-2z M74,66l2,0 0,2 -2,0 0,-2z M76,66l2,0 0,2 -2,0 0,-2z M4,68l2,0 0,2 -2,0 0,-2z M8,68l2,0 0,2 -2,0 0,-2z M10,68l2,0 0,2 -2,0 0,-2z M12,68l2,0 0,2 -2,0 0,-2z M16,68l2,0 0,2 -2,0 0,-2z M20,68l2,0 0,2 -2,0 0,-2z M22,68l2,0 0,2 -2,0 0,-2z M26,68l2,0 0,2 -2,0 0,-2z M28,68l2,0 0,2 -2,0 0,-2z M32,68l2,0 0,2 -2,0 0,-2z M38,68l2,0 0,2 -2,0 0,-2z M42,68l2,0 0,2 -2,0 0,-2z M46,68l2,0 0,2 -2,0 0,-2z M48,68l2,0 0,2 -2,0 0,-2z M56,68l2,0 0,2 -2,0 0,-2z M58,68l2,0 0,2 -2,0 0,-2z M60,68l2,0 0,2 -2,0 0,-2z M62,68l2,0 0,2 -2,0 0,-2z M64,68l2,0 0,2 -2,0 0,-2z M66,68l2,0 0,2 -2,0 0,-2z M68,68l2,0 0,2 -2,0 0,-2z M70,68l2,0 0,2 -2,0 0,-2z M74,68l2,0 0,2 -2,0 0,-2z M76,68l2,0 0,2 -2,0 0,-2z M4,70l2,0 0,2 -2,0 0,-2z M8,70l2,0 0,2 -2,0 0,-2z M10,70l2,0 0,2 -2,0 0,-2z M12,70l2,0 0,2 -2,0 0,-2z M16,70l2,0 0,2 -2,0 0,-2z M20,70l2,0 0,2 -2,0 0,-2z M26,70l2,0 0,2 -2,0 0,-2z M36,70l2,0 0,2 -2,0 0,-2z M38,70l2,0 0,2 -2,0 0,-2z M46,70l2,0 0,2 -2,0 0,-2z M52,70l2,0 0,2 -2,0 0,-2z M54,70l2,0 0,2 -2,0 0,-2z M62,70l2,0 0,2 -2,0 0,-2z M64,70l2,0 0,2 -2,0 0,-2z M66,70l2,0 0,2 -2,0 0,-2z M70,70l2,0 0,2 -2,0 0,-2z M74,70l2,0 0,2 -2,0 0,-2z M4,72l2,0 0,2 -2,0 0,-2z M8,72l2,0 0,2 -2,0 0,-2z M10,72l2,0 0,2 -2,0 0,-2z M12,72l2,0 0,2 -2,0 0,-2z M16,72l2,0 0,2 -2,0 0,-2z M24,72l2,0 0,2 -2,0 0,-2z M26,72l2,0 0,2 -2,0 0,-2z M28,72l2,0 0,2 -2,0 0,-2z M30,72l2,0 0,2 -2,0 0,-2z M32,72l2,0 0,2 -2,0 0,-2z M34,72l2,0 0,2 -2,0 0,-2z M36,72l2,0 0,2 -2,0 0,-2z M42,72l2,0 0,2 -2,0 0,-2z M44,72l2,0 0,2 -2,0 0,-2z M48,72l2,0 0,2 -2,0 0,-2z M50,72l2,0 0,2 -2,0 0,-2z M54,72l2,0 0,2 -2,0 0,-2z M60,72l2,0 0,2 -2,0 0,-2z M62,72l2,0 0,2 -2,0 0,-2z M68,72l2,0 0,2 -2,0 0,-2z M72,72l2,0 0,2 -2,0 0,-2z M74,72l2,0 0,2 -2,0 0,-2z M76,72l2,0 0,2 -2,0 0,-2z M4,74l2,0 0,2 -2,0 0,-2z M16,74l2,0 0,2 -2,0 0,-2z M20,74l2,0 0,2 -2,0 0,-2z M22,74l2,0 0,2 -2,0 0,-2z M36,74l2,0 0,2 -2,0 0,-2z M38,74l2,0 0,2 -2,0 0,-2z M40,74l2,0 0,2 -2,0 0,-2z M42,74l2,0 0,2 -2,0 0,-2z M44,74l2,0 0,2 -2,0 0,-2z M50,74l2,0 0,2 -2,0 0,-2z M52,74l2,0 0,2 -2,0 0,-2z M66,74l2,0 0,2 -2,0 0,-2z M72,74l2,0 0,2 -2,0 0,-2z M74,74l2,0 0,2 -2,0 0,-2z M76,74l2,0 0,2 -2,0 0,-2z M4,76l2,0 0,2 -2,0 0,-2z M6,76l2,0 0,2 -2,0 0,-2z M8,76l2,0 0,2 -2,0 0,-2z M10,76l2,0 0,2 -2,0 0,-2z M12,76l2,0 0,2 -2,0 0,-2z M14,76l2,0 0,2 -2,0 0,-2z M16,76l2,0 0,2 -2,0 0,-2z M22,76l2,0 0,2 -2,0 0,-2z M24,76l2,0 0,2 -2,0 0,-2z M26,76l2,0 0,2 -2,0 0,-2z M28,76l2,0 0,2 -2,0 0,-2z M30,76l2,0 0,2 -2,0 0,-2z M34,76l2,0 0,2 -2,0 0,-2z M36,76l2,0 0,2 -2,0 0,-2z M38,76l2,0 0,2 -2,0 0,-2z M40,76l2,0 0,2 -2,0 0,-2z M50,76l2,0 0,2 -2,0 0,-2z M56,76l2,0 0,2 -2,0 0,-2z M60,76l2,0 0,2 -2,0 0,-2z M66,76l2,0 0,2 -2,0 0,-2z M68,76l2,0 0,2 -2,0 0,-2z M70,76l2,0 0,2 -2,0 0,-2z M76,76l2,0 0,2 -2,0 0,-2z \" stroke=\"transparent\" fill=\"black\"/></svg>"};
+// UI design study. State is in memory only. No audio capture, network or desktop API.
+const $=s=>document.querySelector(s), app=$('#app'), modal=$('dialog');
+const nav=['概览','AI 会话','声音桥接','设备管理','通知中心','系统监控','扩展中心','设置'];
+const glyphs=['House','MessageSquareMore','AudioLines','Monitor','Bell','Activity','Blocks','Settings'];
+const styles=['云蓝','夜航','陶土'], css=['blue','night','clay'];
+const tasks=[
+ ['Codex','DeskHub Core','固件编译','运行中','04:32','Orca'],
+ ['Antigravity','Audio Bridge','检查桥接设备','待确认','02:18','Hooks'],
+ ['DeepSeek Harness','Device Link','检查设备连接','已完成','00:56','插件'],
+ ['ChatGPT','S3 Monitor','整理界面方案','空闲','—','会话示例']
+];
+const metrics=[['CPU','Cpu','Ryzen 5 5600','54 °C'],['GPU','Gpu','Radeon RX 560','46 °C'],['内存','MemoryStick','32 GB DDR4','28.5 GB']];
+const notices=[['09:24:10','声音桥接已连接','ESP32-S3 → VB-Audio CABLE','Mic'],['09:17:03','设备上线','ESP32-S3 · 电量 86%','Wifi'],['09:12:46','DeepSeek Harness 已完成','检查设备连接 · 00:56','CircleCheck']];
+const pref={'登录后启动':true,'关闭时最小化到托盘':true,'任务完成提醒':true,'等待授权提醒':true,'提示音':true,'推送到设备':true,'免打扰':false,'电脑监控':true,'AI 事件':true,'声音桥接':true,'天气':false,'番茄时钟':false,'服务器状态':false};
+const hash=new URLSearchParams(location.hash.slice(1));
+let theme=[0,1,2].includes(+hash.get('style')-1)?+hash.get('style')-1:0,page=Number(hash.get('page'))||0;
+if(!nav[page])page=0;
+let input='ESP32-S3',output='CABLE Input',hotkey='Alt + Q',volume=76,on=true,live=false,unread=2,range=60,filter='全部',wave=0,brightness=75,clock=272,values=[25,5,89],serial=0,toastTimer,screen='系统负载',capture=false,selected=0,zoom=false;
+const ico=(n,size='1.35em')=>`<svg aria-hidden="true" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">${art.icons[n]||''}</svg>`;
+const btn=(id,label,cls='',title='')=>`<button type="button" data-do="${id}" class="${cls}" ${title?'title="'+title+'" aria-label="'+title+'"':''}>${label}</button>`;
+const dot=(label,color='var(--ok)')=>`<span class="dot" style="--dot:${color}">${label}</span>`;
+const color=['var(--ok)','var(--warn)','var(--accent)','var(--dim)'];
+const head=(title,actions='')=>`<div class="head"><h1>${title}</h1><div class="flex">${actions}</div></div>`;
+const row=(label,control,help='')=>`<div class="setting"><div>${label}${help?'<small>'+help+'</small>':''}</div>${control}</div>`;
+const select=(key,opts,v)=>`<label class="select"><select aria-label="${key}" data-control="${key}">${opts.map(x=>`<option ${x==v?'selected':''}>${x}</option>`).join('')}</select>${ico('ChevronDown','1em')}</label>`;
+const slider=(key,v)=>`<label class="slider"><input type="range" aria-label="${key}" data-control="${key}" value="${v}"><output>${v}%</output></label>`;
+const toggle=k=>btn('toggle:'+k,'<i></i>','toggle '+(pref[k]?'yes':''),k+' · '+(pref[k]?'已开启':'已关闭'));
+function mark(){
+ if(theme===1)return ico('Activity','1.4em');
+ return `<svg width="1.35em" height="1.35em" viewBox="0 0 40 40">${theme===0?
+ [19,11,3].map((y,i)=>`<path fill="${['#004ac5','#137cf4','#30baff'][i]}" stroke="#e5f2ff" stroke-width="1.6" d="M2 ${y+7}L20 ${y-2}L38 ${y+7}V${y+10}L20 ${y+19}L2 ${y+10}Z"/>`).join(''):
+ '<path fill="#EE6829" d="M20 1L39 11L20 22L1 11Z"/><path fill="#FF884E" d="M1 11L20 22V40L1 30Z"/><path fill="#C43E12" d="M20 22L39 11V30L20 40Z"/>'}</svg>`
+}
+function tabs(rail=false){
+ return `<nav class="${rail?'rail':'mainnav'}">${nav.map((v,i)=>btn('page:'+i,(theme===2&&!rail?'':ico(glyphs[i]))+(rail?'':v)+(i===4&&unread?'<i class="badge"></i>':''),i===page?'selected':'',v)).join('')}</nav>`
+}
+const timer=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+function logo(i){
+ const shape=theme===2&&i<2?ico(i?'Layers':'CodeXml','1.75em'):art.logos[i].replaceAll('lobe-',`lobe${++serial}-`);
+ return `<span class="logo l${i}">${shape}</span>`
+}
+function taskRows(full=false){
+ const count=tasks.filter(t=>['运行中','待确认'].includes(t[3])).length;
+ const name=theme===1&&!full?ico('MessageSquareMore')+'AI 会话':'AI 会话';
+ return `<section class="card tasks ${full?'all':''}">${full?'':`<div class="line"><h2>${name}</h2>${btn('page:1',theme===2?count+' 项进行中':'全部会话'+ico('ChevronRight','1em'),'link')}</div>`}
+ ${theme===1&&!full?'<div class="task listhead"><span>#</span><span>工具</span><span>状态</span><span>运行时间</span></div>':''}
+ ${tasks.map(([tool,project,work,status,time,via],i)=>{
+ if(full&&filter!=='全部'&&filter!==status)return '';
+ return btn('task:'+i,`${theme===1&&!full?'<span>'+(i+1)+'</span>':''}<div class="flex">${logo(i)}<div class="caption"><strong>${tool}</strong>${theme!==1||full?'<small>'+project+(full?' · '+work:'')+'</small>':''}</div></div>${full?'<span class="via">'+via+'</span>':''}${dot(status,status==='已完成'?color[2]:color[i===0&&status==='运行中'?0:i])}<time ${i===0?'data-clock':''}>${i===0?timer(clock):time}</time>${full?ico('ChevronRight','1em'):''}`,'task')
+ }).join('')}</section>`
+}
+const waveData=[[12,21,18,33,24,47,37,57,39,28,34,22,31],[13,9,20,18,13,17,23,18,13,19,14,18],[24,39,35,55,64,59,57,74,58,56,72,81]];
+function chart(i,large=false){
+ const col=large?'var(--accent)':`var(--m${i})`,id='fill'+(++serial);
+ let points=large?Array.from({length:range===60?64:86},(_,k)=>Math.max(3,Math.min(100,values[i]+Math.sin(k*1.83)*4+Math.sin(k*3)*4+Math.sin(k*.54)*5+(k===26?23:k%13===4?10:0)-3))):waveData[i];
+ let w=large?640:180,h=large?180:90,step=w/(points.length-1),d='M0 '+(h-points[0]*h/100);
+ points.slice(1).forEach((v,k)=>{let x=(k+1)*step,y=h-v*h/100,mid=x-step/2;d+=large?` L${x} ${y}`:` C${mid} ${h-points[k]*h/100} ${mid} ${y} ${x} ${y}`});
+ let svg=`<svg class="graph" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><defs><linearGradient id="${id}" x2="0" y2="1"><stop stop-color="${col}" stop-opacity=".53"/><stop offset="1" stop-color="${col}" stop-opacity=".06"/></linearGradient></defs><path d="${d} L${w} ${h} H0Z" fill="url(#${id})"/><path d="${d}" fill="none" stroke="${col}" stroke-linejoin="round" stroke-width="${large?3:2.4}"/></svg>`;
+ if(!large)return svg;
+ return `<div class="plot"><div class="yaxis">${[100,80,60,40,20,0].map(n=>'<span>'+n+'%</span>').join('')}</div><div class="gridplot">${svg}</div><div class="xaxis">${Array.from({length:7},(_,k)=>'<span>'+Math.round((6-k)*range/6)+'s</span>').join('')}</div></div>`
+}
+function tile(i){
+ let [name,icon]=metrics[i];
+ return btn('metric:'+i,`<div class="tileico">${ico(icon,'2.1em')}</div><div class="number"><span>${name}</span><strong>${values[i]}%</strong></div>${chart(i)}`,'card tile t'+i)
+}
+function blockMeter(v){
+ return `<div class="meter"><div style="width:${v}%"></div></div>`
+}
+function bars(n=42){
+ return `<div class="bars">${Array.from({length:n},(_,i)=>`<i style="--h:${Math.round(12+76*Math.pow(Math.sin(i*.26+.4),4)*(.54+Math.cos(i*2.1)*.22+Math.sin(i*1.5)*.25))}%;--k:${(i%13)*-.06}s"></i>`).join('')}</div>`
+}
+const battery=()=>`<span class="battery">${ico('BatteryFull','1.4em')} 86% ${ico('Wifi','1.2em')}</span>`;
+const routeInfo=()=>`<span class="route">${input}${ico('ArrowRight','1.15em')}${output}</span>`;
+const listenState=()=>dot(on?'监听中':'已停止',on?'var(--ok)':'var(--dim)');
+const keycap=()=>btn('shortcut',hotkey,'keycap','修改按住说话快捷键');
+function push(){return `<div class="push">${btn('talk',ico('Mic')+'<span>按住说话</span>','primary talk')+keycap()}</div>`}
+function device(){
+ return `<div class="device"><div class="glass"><svg viewBox="0 0 220 220"><path d="M19 107A91 91 0 0 1 201 107" fill="none" stroke="#253838" stroke-width="9" stroke-linecap="round"/><path d="M19 107A91 91 0 0 1 45.65 42.65" fill="none" stroke="#70f9d3" stroke-width="9" stroke-linecap="round"/></svg><span>CPU</span><strong>${values[0]}%</strong><div>${chart(0)}</div></div></div>`
+}
+const pin=()=>`<div class="panelpath"><div>${ico(input==='ESP32-S3'?'Mic':'Smartphone','2.1em')}<div><strong>${input}</strong><small>Wi-Fi · 电量 ${input==='ESP32-S3'?86:72}%</small></div></div>${ico('ArrowRight','1.7em')}<div>${ico('Cable','2.1em')}<div><strong>${output}</strong><small>VB-Audio CABLE</small></div></div></div>`;
+function bridgeBlock(){
+ return `<section class="card compact"><div class="line"><h2>${theme===1?ico('AudioLines'):''}声音桥接</h2>${btn('page:2',listenState(),'link')}</div>${theme===1?pin()+blockMeter(on?64:0):routeInfo()+bars(44)}${push()}${theme===2?battery():''}</section>`
+}
+function statsPanel(i){
+ let [label,icon,hw,temp]=metrics[i];
+ return `<section class="card telemetry"><div class="summary"><div class="flex">${ico(icon)}<b>${label}</b><small>${hw}</small></div><strong>${values[i]}%</strong>${(i===0?[['当前频率','4.31 GHz'],['温度',temp],['功耗','49.1 W']]:i===1?[['显存','2.94 GB'],['温度',temp],['功耗','11.7 W']]:[['已使用','28.5 GB'],['可用','3.4 GB'],['容量','32 GB']]).map(([n,v])=>`<div class="pair"><span>${n}</span>${v}</div>`).join('')}</div>${chart(i,true)}<div class="sideStats">${metrics.map(([n,s],j)=>j===i?'':btn('metric:'+j,`<div>${ico(s)} ${j===2?'RAM':n}</div><div class="line"><strong>${values[j]}%</strong>${chart(j)}</div>`)).join('')}</div></section>`
+}
+const period=()=>select('时间范围',['最近 60 秒','最近 5 分钟'],range===60?'最近 60 秒':'最近 5 分钟');
+function overview(){
+ if(theme===0)return head('系统概览',dot('系统在线')+btn('refresh',ico('RefreshCw'),'plain','刷新演示数据'))+
+ `<div class="tiles">${[0,1,2].map(tile).join('')}</div><div class="bluegrid">${taskRows()}<section class="card devicecard"><h2>我的设备</h2>${device()}<strong>ESP32-S3</strong>${battery()}${btn('page:3','管理设备','tint')}</section><section class="card minisound">${btn('page:2',`<div class="tileico">${ico('Mic','2.15em')}</div><div><h2>声音桥接</h2>${routeInfo()}</div>`)}${bars(18)}${keycap()}</section></div>`;
+ if(theme===1)return head('实时监控',period())+statsPanel(0)+`<div class="nightgrid">${taskRows()}${bridgeBlock()}</div>`;
+ return `<div class="paper"><div class="paperMain"><div class="bigtime"><strong>09:29</strong><span>12月18日　星期五</span></div>${taskRows()}<div class="recent"><h2>最近通知</h2>${notices.slice(0,2).map(([at,n,m])=>btn('page:4',`<time>${at}</time><span>${n} · ${m}</span>`)).join('')}</div></div><aside><h2>系统负载</h2>${metrics.map(([n],i)=>btn('metric:'+i,`<div class="line"><b>${i===2?'RAM':n}</b>${values[i]}%</div>${blockMeter(values[i])}`,'loadrow')).join('')}${bridgeBlock()}</aside></div>`
+}
+function listening(){return btn('listen',ico(on?'Pause':'Play','1.1em')+(on?'停止监听':'开始监听'),on?'plain':'primary')}
+function voice(){
+ return head('声音桥接',listenState()+listening())+`<div class="voicegrid"><section class="card flow"><h2>音频通道</h2>${pin()}<div class="line level"><span>输入电平</span><small id="level">${on?'等待按键':'未监听'}</small></div>${bars(65)}${push()}</section>
+ <section class="card join"><h2>手机连接</h2><div class="qr">${art.qr}</div><strong>192.0.2.18</strong><small>监听端口　8765</small><p>连接码仅作演示</p></section>
+ <section class="card settings"><h2>桥接设置</h2>${row('输入设备',select('输入设备',['ESP32-S3','Xiaomi 手机'],input))}${row('桥接输出',select('桥接输出',['CABLE Input','CABLE In 16ch'],output))}${row('输出音量',slider('输出音量',volume))}${row('按住说话快捷键',keycap())}</section>
+ <section class="card instructions"><h2>连接状态</h2>${row('接收服务',listenState())}${row('音频格式','16 kHz · PCM16') }${row('通道','单声道')}<p>在 Windows 中选择 CABLE Output 作为麦克风，并将输入法的按住说话快捷键设为 ${hotkey}。</p></section></div>`
+}
+function pageContent(){
+ if(page===0)return overview();
+ if(page===1)return head('AI 会话',btn('finish',ico(tasks[0][3]==='运行中'?'CircleCheck':'RotateCcw')+(tasks[0][3]==='运行中'?'模拟完成':'重新演示'),'primary'))+`<div class="filters">${['全部','运行中','待确认','已完成','空闲'].map(x=>btn('filter:'+x,x,filter===x?'tint':'')).join('')}</div>${taskRows(true)}<section class="card settings"><h2>会话提醒</h2>${row('任务完成后通知',toggle('任务完成提醒'))}${row('等待授权时通知',toggle('等待授权提醒'))}</section>`;
+ if(page===2)return voice();
+ if(page===3)return head('设备管理',dot('2 台在线'))+`<div class="columns devices"><section class="card devicecard"><h2>ESP32-S3</h2>${device()}${battery()}<small>2.16″ AMOLED　480 × 480</small>${btn('test','预览完成提醒','tint')}</section><section class="card settings"><h2>设备设置</h2>${row('默认页面',select('默认页面',['系统负载','会话总览','专注计时'],screen))}${row('屏幕亮度',slider('屏幕亮度',brightness))}${row('声纹样式',select('声纹样式',['九柱','流光','点阵','回声','声线'],['九柱','流光','点阵','回声','声线'][wave]))}${row('接收 AI 通知',toggle('推送到设备'))}<h2>其他设备</h2>${row('Xiaomi 手机',dot('在线'),'Wi-Fi · 电量 72%')}${btn('page:2',ico('Mic')+'声音桥接','plain')}</section></div>`;
+ if(page===4)return head('通知中心',btn('read',ico('CheckCheck')+'全部已读','plain'))+`<section class="card inbox">${notices.map(([t,n,m,g],k)=>btn('notice:'+k,`<div class="tileico">${ico(g)}</div><div class="caption"><strong>${n}</strong><small>${m}</small></div><time>${t}</time>${k<unread?'<i class="new"></i>':'<i></i>'}`)).join('')}</section><section class="card settings"><h2>通知偏好</h2>${row('提示音',toggle('提示音'))}${row('免打扰',toggle('免打扰'),'开启后仅保留通知记录')}</section>`;
+ if(page===5)return head('系统监控',period()+btn('refresh',ico('RefreshCw'),'plain','刷新演示数据'))+statsPanel(selected)+`<div class="tiles">${[0,1,2].map(tile).join('')}</div><section class="card settings"><h2>本机资源</h2>${row('存储空间','C:　235 GB 可用　/　D:　47 GB 可用') }${row('网络速度','↓ 4.3 MB/s　　　 ↑ 280 KB/s')}</section>`;
+ if(page===6)return head('扩展中心')+'<div class="extensions">'+[['电脑监控','Cpu','采集处理器、显卡与内存使用情况'],['AI 事件','MessageSquareMore','汇总工具的会话与完成提醒'],['声音桥接','AudioLines','将无线麦克风接入 CABLE'],['天气','Sun','在设备上显示天气预报'],['番茄时钟','Timer','专注倒计时与休息提醒'],['服务器状态','Server','查看 Linux 主机负载']].map(([n,g,desc])=>`<section class="card"><div class="line"><div class="tileico">${ico(g,'1.9em')}</div>${toggle(n)}</div><h2>${n}</h2><small>${desc}</small></section>`).join('')+'</div>';
+ return head('设置')+`<section class="card settings"><h2>常规</h2>${row('登录后启动',toggle('登录后启动'))}${row('关闭时最小化到托盘',toggle('关闭时最小化到托盘'))}${row('界面风格',select('界面风格',styles,styles[theme]))}${row('提示音',toggle('提示音'))}</section><section class="card settings"><h2>本地服务</h2>${row('设备 API','9527') }${row('声音桥接','8765') }${row('通知中心',btn('page:4','管理提醒'+ico('ChevronRight','1em'),'link'))}</section><p>演示模式下所有设置仅在本次预览生效，不修改系统配置。</p>`
+}
+function render(){
+ serial=0;document.body.className=css[theme]+(zoom?' enlarged':'')+(on?'':' stopped');
+ const anchor='style='+(theme+1)+'&page='+page;
+ if(location.hash!=='#'+anchor)location.hash=anchor;
+ app.innerHTML=`<header><div class="brand">${mark()}DeskHub</div><div class="styles">${styles.map((x,i)=>btn('style:'+i,`<i></i>0${i+1} ${x}`,i===theme?'chosen':'')).join('')}</div><div class="chrome"><span>演示模式</span>${btn('min',ico('Minus'),'','最小化')+btn('zoom',ico(zoom?'Minimize2':'Square','1em'),'','切换窗口尺寸')+btn('close',ico('X'),'','关闭窗口')}</div></header>
+ ${tabs()}${theme===2?tabs(true):''}
+ <main class="p${page}">${pageContent()}</main><footer>${dot('服务正常')}<span>API　9527</span><span>桥接　8765</span><small>${live?'音频传输中':on?'':'监听已停止'}</small><span>DeskHub　0.1</span></footer>`;
+ document.querySelectorAll('.talk').forEach(b=>b.disabled=!on);
+}
+function toast(t){clearTimeout(toastTimer);$('#toast').textContent=t;$('#toast').className='visible';toastTimer=setTimeout(()=>$('#toast').className='',2400)}
+function show(title,body,act='dismiss',lbl='知道了'){
+ modal.innerHTML=`<div class="line"><h2>${title}</h2>${btn('dismiss',ico('X'),'','关闭')}</div>${body}<div class="end">${btn(act,lbl,'primary')}</div>`;modal.showModal()
+}
+const complete=()=>{const ok=tasks[0][3]==='运行中';tasks[0][3]=ok?'已完成':'运行中';filter='全部';
+ if(ok&&pref['任务完成提醒']){notices.unshift(['09:29:00','Codex 已完成','固件编译 · '+timer(clock),'CircleCheck']);unread++;if(!pref['免打扰'])toast('Codex　固件编译已完成 · '+timer(clock))}
+ else if(!ok)clock=272
+};
+function hold(v){
+ if(live===v||v&&!on)return;
+ live=v;document.body.classList.toggle('live',v);
+ document.querySelectorAll('.talk span').forEach(s=>s.textContent=v?'松开结束':'按住说话');
+ if($('#level'))$('#level').textContent=v?'模拟传输 · '+volume+'%':'等待按键'
+}
+document.addEventListener('pointerdown',e=>{let t=e.target.closest('.talk');if(t&&e.button===0){t.setPointerCapture(e.pointerId);hold(true)}});
+for(const ev of ['pointerup','pointercancel','lostpointercapture','blur'])window.addEventListener(ev,()=>hold(false));
+document.addEventListener('keydown',e=>{
+ if(capture){e.preventDefault();if(e.key==='Escape'){capture=false;modal.close();return}
+ if(/^[a-z0-9]$/i.test(e.key)&&(e.ctrlKey||e.altKey||e.shiftKey)){
+ hotkey=[e.ctrlKey?'Ctrl':'',e.altKey?'Alt':'',e.shiftKey?'Shift':'',e.key.toUpperCase()].filter(Boolean).join(' + ');capture=false;modal.close();render();toast('演示快捷键已更新')}return}
+ if(!modal.open&&e.target.closest('.talk')&&[' ','Enter'].includes(e.key)){e.preventDefault();hold(true)}
+});
+window.addEventListener('keyup',()=>hold(false));modal.onclose=()=>capture=false;
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-do]');if(!t)return;
+ const [action,arg]=t.dataset.do.split(':');
+ if(action==='talk')return;
+ if(modal.open){modal.close();capture=false}
+ switch(action){
+ case 'dismiss':return;
+ case 'style':theme=+arg;break;
+ case 'page':page=+arg;filter='全部';break;
+ case 'metric':page=5;selected=+arg;break;
+ case 'listen':on=!on;toast(on?'已模拟开始监听':'已模拟停止监听');break;
+ case 'toggle':pref[arg]=!pref[arg];toast(arg+(pref[arg]?'已开启':'已关闭')+' · 仅预览');break;
+ case 'refresh':values=[20+Math.floor(Math.random()*20),2+Math.floor(Math.random()*13),83+Math.floor(Math.random()*10)];toast('已更新演示数据');break;
+ case 'task':{let [tool,project,work,status,time,via]=tasks[+arg];show(tool,row('项目',project)+row('当前任务',work)+row('状态',status)+row('来源',via)+row('用时',arg==='0'?timer(clock):time),arg==='0'?'finish':'dismiss',arg==='0'?(status==='运行中'?'模拟完成':'重新演示'):'关闭');return}
+ case 'read':unread=0;toast('全部通知已读');break;
+ case 'notice':{let [tm,n,m]=notices[+arg];if(+arg<unread){notices.splice(+arg,1);unread--;notices.splice(unread,0,[tm,n,m,n.includes('桥接')?'Mic':'CircleCheck'])}render();show(n,'<p>'+m+'</p><small>'+tm+'</small>');return}
+ case 'filter':filter=arg;break;
+ case 'finish':complete();break;
+ case 'shortcut':show('按住说话快捷键','<p>按下新的组合键，例如 Ctrl + Q。按 Esc 取消。</p><kbd>'+hotkey+'</kbd>','dismiss','取消');capture=true;return;
+ case 'test':show('设备提醒','<div class="alertDial">'+ico('CircleCheck','4em')+'<b>Codex</b><strong>任务完成</strong><span>固件编译 · 04:32</span></div>');return;
+ case 'zoom':zoom=!zoom;break;
+ case 'close':case 'min':show('DeskHub',action==='close'&&!pref['关闭时最小化到托盘']?'<p>这是设计预览。关闭此标签页即可结束演示。</p>':'<p>已模拟收起到系统托盘。桌面版将保留后台服务。</p>','dismiss','返回预览');return;
+ }
+ render()
+});
+document.addEventListener('input',e=>{let t=e.target;if(t.type==='range'){t.nextElementSibling.textContent=t.value+'%';if(t.dataset.control==='输出音量')volume=t.value;else brightness=t.value}});
+document.addEventListener('change',e=>{
+ const t=e.target;if(t.tagName!=='SELECT')return;
+ switch(t.dataset.control){
+ case '输入设备':input=t.value;break;
+ case '桥接输出':output=t.value;break;
+ case '时间范围':range=t.selectedIndex?300:60;break;
+ case '默认页面':screen=t.value;break;
+ case '声纹样式':wave=t.selectedIndex;break;
+ case '界面风格':theme=t.selectedIndex;break;
+ } render()
+});
+setInterval(()=>{if(!modal.open&&tasks[0][3]==='运行中'){clock++;document.querySelectorAll('[data-clock]').forEach(t=>t.textContent=timer(clock))}},1000);
+window.addEventListener('hashchange',()=>{
+ const q=new URLSearchParams(location.hash.slice(1)),a=Number(q.get('style'))-1,b=Number(q.get('page'));
+ if(styles[a]&&nav[b]&&(a!==theme||b!==page)){theme=a;page=b;filter='全部';if(modal.open)modal.close();render()}
+});
+render();
+
+</script><!--Lucide
+ISC License
+
+Copyright (c) 2026 Lucide Icons and Contributors
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+—-
+
+The following Lucide icons are derived from the Feather project:
+
+airplay, alert-circle, alert-octagon, alert-triangle, aperture, arrow-down-circle, arrow-down-left, arrow-down-right, arrow-down, arrow-left-circle, arrow-left, arrow-right-circle, arrow-right, arrow-up-circle, arrow-up-left, arrow-up-right, arrow-up, at-sign, calendar, cast, check, chevron-down, chevron-left, chevron-right, chevron-up, chevrons-down, chevrons-left, chevrons-right, chevrons-up, circle, clipboard, clock, code, columns, command, compass, corner-down-left, corner-down-right, corner-left-down, corner-left-up, corner-right-down, corner-right-up, corner-up-left, corner-up-right, crosshair, database, divide-circle, divide-square, dollar-sign, download, external-link, feather, frown, hash, headphones, help-circle, info, italic, key, layout, life-buoy, link-2, link, loader, lock, log-in, log-out, maximize, meh, minimize, minimize-2, minus-circle, minus-square, minus, monitor, moon, more-horizontal, more-vertical, move, music, navigation-2, navigation, octagon, pause-circle, percent, plus-circle, plus-square, plus, power, radio, rss, search, server, share, shopping-bag, sidebar, smartphone, smile, square, table-2, tablet, target, terminal, trash-2, trash, triangle, tv, type, upload, x-circle, x-octagon, x-square, x, zoom-in, zoom-out
+
+The MIT License (MIT) (for the icons listed above)
+
+Copyright (c) 2013-present Cole Bemis
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+LobeHub Icons, Copyright © 2023 LobeHub.
+QR Code Generator, Copyright (c) 2009 Kazuhiko Arase.
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.--></body></html>

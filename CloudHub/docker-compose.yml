@@ -1,0 +1,18 @@
+services:
+  cloudhub:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: cloudhub:latest
+    container_name: cloudhub
+    restart: unless-stopped
+    ports:
+      - "8095:8080"
+      - "8096:8096/udp"
+    environment:
+      - TZ=Asia/Shanghai
+      - CLOUDHUB_DATA_DIR=/app/data
+      - CLOUDHUB_STUN_PORT=8096
+      - CLOUDHUB_RELAY_MAX_KBPS=4500
+    volumes:
+      - ./data:/app/data

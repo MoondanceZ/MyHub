@@ -1,0 +1,9 @@
+DeskHub.Service uses the unmodified signed AMDFamily17.bin from PawnIO.Modules 0.2.11.
+Copyright (c) namazso and PawnIO.Modules contributors. See COPYING (LGPL-2.1).
+Source and build files: https://github.com/namazso/PawnIO.Modules/tree/0.2.11
+Official archive: https://github.com/namazso/PawnIO.Modules/releases/download/0.2.11/release_0_2_11.zip
+Archive SHA256: 43608cb89bc84247fef1368a139013f7d043e17db6d6c8dfc9b46bf0905a81f4
+Module SHA256: dae74615761b78bdf064dfb3e136252ddcc6fc727d88f14738d0e5800d427a91
+The PawnIO driver and PawnIOLib.dll are installed separately. 
+The source project embeds the signed module via CpuSensor/DeskHub.Service.csproj.
+Sensor architecture reference: https://github.com/Ray-lea/Argus/tree/v0.8.0/crates/argus-service

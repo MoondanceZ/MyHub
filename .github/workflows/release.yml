@@ -1,0 +1,397 @@
+name: Build & Release MyHub
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      build_cloudhub:
+        description: 'Build CloudHub (linux-x64 tar.gz)'
+        type: boolean
+        default: true
+      build_deskhub:
+        description: 'Build DeskHub (Windows Native AOT MSI)'
+        type: boolean
+        default: true
+      build_mobilehub:
+        description: 'Build MobileHub (Android Release APK)'
+        type: boolean
+        default: true
+      build_esp32hub:
+        description: 'Build Esp32Hub (ESP32-S3 Firmware .bin)'
+        type: boolean
+        default: true
+      publish_release:
+        description: 'Publish GitHub Release (manual trigger)'
+        type: boolean
+        default: false
+      release_tag:
+        description: 'Version tag (e.g. v2.0.1; leave blank to use latest v* Git tag)'
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Resolve Unified Version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      numeric_version: ${{ steps.ver.outputs.numeric_version }}
+      build_number: ${{ steps.ver.outputs.build_number }}
+      tag: ${{ steps.ver.outputs.tag }}
+      is_prerelease: ${{ steps.ver.outputs.is_prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve version from Git tag or VERSION file
+        id: ver
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT_NAME" = "push" ]; then
+            RAW="$REF_NAME"
+          elif [ -n "${INPUT_TAG:-}" ]; then
+            RAW="$INPUT_TAG"
+          else
+            LATEST_TAG="$(git -c versionsort.suffix=- tag --merged HEAD --list 'v[0-9]*' --sort=-v:refname | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$' | head -n 1 || true)"
+            if [ -n "$LATEST_TAG" ]; then
+              RAW="$LATEST_TAG"
+            else
+              RAW="$(tr -d ' \r\n' < VERSION)"
+            fi
+          fi
+
+          VER="${RAW#v}"
+          VER="${VER#V}"
+          if [[ ! "$VER" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Invalid version '$RAW'. Expected semver tag like v2.0.0 or v2.1.0-rc.1."
+            exit 1
+          fi
+
+          MAJOR=$((10#${BASH_REMATCH[1]}))
+          MINOR=$((10#${BASH_REMATCH[2]}))
+          PATCH=$((10#${BASH_REMATCH[3]}))
+          PRE="${BASH_REMATCH[4]:-}"
+          if (( MAJOR > 255 || MINOR > 99 || PATCH > 99 )); then
+            echo "::error::Version '$VER' out of range (expected Major<=255, Minor<=99, Patch<=99)."
+            exit 1
+          fi
+
+          NUMERIC_VER="${MAJOR}.${MINOR}.${PATCH}"
+          BUILD_NUMBER=$((MAJOR * 10000 + MINOR * 100 + PATCH))
+          IS_PRE=$([ -n "$PRE" ] && echo "true" || echo "false")
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+          echo "numeric_version=$NUMERIC_VER" >> "$GITHUB_OUTPUT"
+          echo "build_number=$BUILD_NUMBER" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VER" >> "$GITHUB_OUTPUT"
+          echo "is_prerelease=$IS_PRE" >> "$GITHUB_OUTPUT"
+          echo "Unified version resolved: $VER (numeric=$NUMERIC_VER, versionCode=$BUILD_NUMBER, tag=v$VER, prerelease=$IS_PRE)"
+
+  cloudhub:
+    name: CloudHub (linux-x64)
+    needs: [prepare]
+    if: github.event_name == 'push' || inputs.build_cloudhub
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Run CloudHub tests
+        run: dotnet test CloudHub/tests/CloudHub.Tests/CloudHub.Tests.csproj --nologo -v minimal
+
+      - name: Publish CloudHub (linux-x64)
+        shell: bash
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          NUMERIC_VERSION: ${{ needs.prepare.outputs.numeric_version }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist/cloudhub
+          dotnet publish CloudHub/src/CloudHub/CloudHub.csproj \
+            -c Release -r linux-x64 --no-self-contained \
+            -p:Version="${VERSION}" \
+            -p:FileVersion="${NUMERIC_VERSION}" \
+            -p:AssemblyVersion="${NUMERIC_VERSION}" \
+            -p:IncludeSourceRevisionInInformationalVersion=false \
+            -o publish/cloudhub --nologo -v minimal
+          tar -czf "dist/cloudhub/CloudHub-${VERSION}-linux-x64.tar.gz" -C publish/cloudhub .
+          ls -lh dist/cloudhub/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cloudhub-dist
+          path: dist/cloudhub/*
+          if-no-files-found: error
+
+  deskhub:
+    name: DeskHub (win-x64 MSI)
+    needs: [prepare]
+    if: github.event_name == 'push' || inputs.build_deskhub
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Install WiX Toolset v5
+        shell: pwsh
+        run: |
+          dotnet tool install --global wix --version 5.0.2
+          $toolsPath = Join-Path $env:USERPROFILE '.dotnet\tools'
+          Add-Content -Path $env:GITHUB_PATH -Value $toolsPath
+          $env:PATH = "$toolsPath;$env:PATH"
+          wix extension add -g WixToolset.UI.wixext/5.0.2
+          wix extension add -g WixToolset.Util.wixext/5.0.2
+          wix --version
+
+      - name: Build & Package DeskHub MSI (Native AOT)
+        shell: pwsh
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          NUMERIC_VERSION: ${{ needs.prepare.outputs.numeric_version }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          dotnet build DeskHub/DeskHub.csproj "-p:Version=$env:VERSION" "-p:FileVersion=$env:NUMERIC_VERSION" "-p:AssemblyVersion=$env:NUMERIC_VERSION" --nologo
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pwsh -NoProfile -ExecutionPolicy Bypass -File DeskHub/Installer/Build.ps1 -Version $env:VERSION
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force -Path dist/deskhub | Out-Null
+          Copy-Item "DeskHub/out/DeskHub-$($env:VERSION)-win-x64.msi" dist/deskhub/
+          Get-ChildItem dist/deskhub/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deskhub-dist
+          path: dist/deskhub/*
+          if-no-files-found: error
+
+  mobilehub:
+    name: MobileHub (Android APK)
+    needs: [prepare]
+    if: github.event_name == 'push' || inputs.build_mobilehub
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
+          cache: true
+
+      - name: Install Flutter dependencies & run tests
+        working-directory: MobileHub
+        run: |
+          flutter pub get
+          flutter test
+
+      - name: Configure Android Release Signing (optional)
+        shell: bash
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
+            KEYSTORE_PATH="$RUNNER_TEMP/mobilehub-release.jks"
+            printf '%s' "$KEYSTORE_B64" | base64 --decode > "$KEYSTORE_PATH"
+            cat > MobileHub/android/key.properties <<EOF
+          storePassword=$KEYSTORE_PASS
+          keyPassword=$KEY_PASS
+          keyAlias=$KEY_ALIAS
+          storeFile=$KEYSTORE_PATH
+          EOF
+            echo "Release keystore configured from repository secrets."
+          else
+            echo "::notice::ANDROID_KEYSTORE_* secrets not configured; falling back to debug signing."
+          fi
+
+      - name: Accept Android SDK licenses
+        shell: bash
+        run: |
+          if [ -n "${ANDROID_HOME:-}" ] && [ -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          fi
+
+      - name: Build Android Release APK
+        working-directory: MobileHub
+        shell: bash
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          BUILD_NUMBER: ${{ needs.prepare.outputs.build_number }}
+          MYHUB_VERSION: ${{ needs.prepare.outputs.version }}
+          MYHUB_BUILD_NUMBER: ${{ needs.prepare.outputs.build_number }}
+          DEFAULT_CLOUDHUB_URL: ${{ secrets.DEFAULT_CLOUDHUB_URL }}
+        run: |
+          set -euo pipefail
+          BUILD_ARGS=(
+            build apk --release
+            "--build-name=${VERSION}"
+            "--build-number=${BUILD_NUMBER}"
+            "--dart-define=APP_VERSION=v${VERSION} (${BUILD_NUMBER})"
+          )
+          if [ -n "${DEFAULT_CLOUDHUB_URL:-}" ]; then
+            BUILD_ARGS+=("--dart-define=DEFAULT_CLOUDHUB_URL=${DEFAULT_CLOUDHUB_URL}")
+          fi
+          flutter "${BUILD_ARGS[@]}"
+          mkdir -p ../dist/mobilehub
+          cp build/app/outputs/flutter-apk/app-release.apk "../dist/mobilehub/MobileHub-${VERSION}-android.apk"
+          ls -lh ../dist/mobilehub/
+
+      - name: Clean temporary keystore files
+        if: always()
+        shell: bash
+        run: |
+          rm -f MobileHub/android/key.properties "$RUNNER_TEMP/mobilehub-release.jks"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mobilehub-dist
+          path: dist/mobilehub/*
+          if-no-files-found: error
+
+  esp32hub:
+    name: Esp32Hub (S3Voice Firmware)
+    needs: [prepare]
+    if: github.event_name == 'push' || inputs.build_esp32hub
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Arduino CLI
+        uses: arduino/setup-arduino-cli@v2
+
+      - name: Cache Arduino ESP32 core and libraries
+        id: arduino-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.arduino15
+            ~/Arduino/libraries
+          key: arduino-esp32-3.3.11-gfx-1.7.0-sensor-0.3.3
+
+      - name: Install ESP32 core and libraries
+        if: steps.arduino-cache.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          arduino-cli config init --overwrite
+          arduino-cli config add board_manager.additional_urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+          arduino-cli core update-index
+          arduino-cli core install esp32:esp32@3.3.11
+          arduino-cli lib install "GFX Library for Arduino@1.7.0"
+          arduino-cli lib install "SensorLib@0.3.3"
+
+      - name: Compile & verify S3Voice firmware
+        shell: bash
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          cat > Esp32Hub/S3Voice/Version.h <<EOF
+          #pragma once
+          #define S3VOICE_VERSION "${VERSION}"
+          EOF
+
+          FQBN=$(awk '/^default_fqbn:/ {print $2}' Esp32Hub/S3Voice/sketch.yaml | tr -d '\r')
+          echo "Compiling S3Voice ${VERSION} with FQBN: $FQBN"
+          mkdir -p Esp32Hub/build/firmware dist/esp32hub
+          arduino-cli compile --fqbn "$FQBN" --output-dir Esp32Hub/build/firmware Esp32Hub/S3Voice
+
+          python3 - <<'PY'
+          import hashlib, pathlib
+          fw = pathlib.Path("Esp32Hub/build/firmware")
+          merged = (fw / "S3Voice.ino.merged.bin").read_bytes()
+          app = (fw / "S3Voice.ino.bin").read_bytes()
+          assert len(merged) == 16777216, f"Expected 16MB merged image, got {len(merged)}"
+          assert len(app) <= 0x300000, f"App image exceeds 3MB app0 partition: {len(app)}"
+          seg = merged[0x10000:0x10000 + len(app)]
+          assert hashlib.sha256(app).digest() == hashlib.sha256(seg).digest(), "App image mismatch at 0x10000"
+          print(f"Verified S3Voice firmware: app0={len(app)} bytes, merged={len(merged)} bytes")
+          PY
+
+          cp Esp32Hub/build/firmware/S3Voice.ino.bin "dist/esp32hub/S3Voice-${VERSION}-app0-0x10000.bin"
+          cp Esp32Hub/build/firmware/S3Voice.ino.merged.bin "dist/esp32hub/S3Voice-${VERSION}-merged-0x0.bin"
+          ls -lh dist/esp32hub/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: esp32hub-dist
+          path: dist/esp32hub/*
+          if-no-files-found: error
+
+  bundle-and-release:
+    name: Bundle Checksums & Release
+    needs: [prepare, cloudhub, deskhub, mobilehub, esp32hub]
+    if: >-
+      always() &&
+      needs.prepare.result == 'success' &&
+      !contains(needs.*.result, 'failure') &&
+      !contains(needs.*.result, 'cancelled')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-files
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS.txt
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd release-files
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: myhub-release-bundle
+          path: release-files/*
+
+      - name: Publish GitHub Release
+        if: >-
+          github.event_name == 'push' ||
+          (github.event_name == 'workflow_dispatch' && inputs.publish_release)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          IS_PRERELEASE: ${{ needs.prepare.outputs.is_prerelease }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-files/* --clobber
+          else
+            gh release create "$TAG" release-files/* \
+              --title "MyHub $TAG" \
+              --prerelease="$IS_PRERELEASE" \
+              --generate-notes
+          fi

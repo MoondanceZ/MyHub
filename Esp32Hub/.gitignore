@@ -1,0 +1,6 @@
+build/
+tests/bin/
+tests/obj/
+/xiaozhi/
+node_modules/
+__pycache__/

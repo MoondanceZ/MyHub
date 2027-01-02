@@ -1,0 +1,29 @@
+<Project>
+  <!-- Automatically derive assembly version from the latest merged v* Git tag when -p:Version is not supplied (mirrors BeautyGit). -->
+  <Target Name="ResolveGitTagVersion"
+          BeforeTargets="GetAssemblyVersion;GenerateAssemblyInfo"
+          Condition="'$(_ExplicitVersion)' != 'true'">
+    <Exec Command="git -c versionsort.suffix=- tag --merged HEAD --list &quot;v[0-9]*&quot; --sort=-v:refname"
+          WorkingDirectory="$(MSBuildThisFileDirectory)"
+          ConsoleToMSBuild="true"
+          IgnoreExitCode="true"
+          StandardOutputImportance="low"
+          StandardErrorImportance="low">
+      <Output TaskParameter="ConsoleOutput" ItemName="_GitVersionTags" />
+    </Exec>
+    <PropertyGroup>
+      <_GitLatestTag>@(_GitVersionTags)</_GitLatestTag>
+      <_GitLatestTag Condition="$(_GitLatestTag.Contains(';'))">$(_GitLatestTag.Substring(0, $(_GitLatestTag.IndexOf(';'))))</_GitLatestTag>
+      <_GitLatestTag>$(_GitLatestTag.Trim())</_GitLatestTag>
+      <_ResolvedTagVersion Condition="$([System.Text.RegularExpressions.Regex]::IsMatch('$(_GitLatestTag)', '^v\d+\.\d+\.\d+(?:\.\d+)?(?:-[0-9A-Za-z.-]+)?$'))">$(_GitLatestTag.Substring(1))</_ResolvedTagVersion>
+      <_VersionFilePath>$(MSBuildThisFileDirectory)VERSION</_VersionFilePath>
+      <_ResolvedTagVersion Condition="'$(_ResolvedTagVersion)' == '' and Exists('$(_VersionFilePath)')">$([System.IO.File]::ReadAllText('$(_VersionFilePath)').Trim())</_ResolvedTagVersion>
+      <_ResolvedTagVersion Condition="'$(_ResolvedTagVersion)' == ''">0.0.0-dev</_ResolvedTagVersion>
+      <_ResolvedNumericVersion>$([System.Text.RegularExpressions.Regex]::Match('$(_ResolvedTagVersion)', '^\d+\.\d+\.\d+(?:\.\d+)?').Value)</_ResolvedNumericVersion>
+      <Version>$(_ResolvedTagVersion)</Version>
+      <InformationalVersion>$(_ResolvedTagVersion)</InformationalVersion>
+      <FileVersion Condition="'$(_ResolvedNumericVersion)' != ''">$(_ResolvedNumericVersion)</FileVersion>
+      <AssemblyVersion Condition="'$(_ResolvedNumericVersion)' != ''">$(_ResolvedNumericVersion)</AssemblyVersion>
+    </PropertyGroup>
+  </Target>
+</Project>

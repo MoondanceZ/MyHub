@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <NuGetAudit>false</NuGetAudit>
+    <Receiver>$(MSBuildThisFileDirectory)..\..\MobileToPcInput\pc_receiver</Receiver>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Receiver)\AudioReceiverServer.cs" Link="AudioReceiverServer.cs" />
+    <Compile Include="$(Receiver)\WeTypeBridgeSession.cs" Link="WeTypeBridgeSession.cs" />
+  </ItemGroup>
+</Project>

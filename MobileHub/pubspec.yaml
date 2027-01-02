@@ -1,0 +1,30 @@
+name: mobile_hub
+description: "MobileHub - DeskHub 移动端多功能互联伴侣"
+publish_to: 'none'
+version: 2.0.0+20000
+
+environment:
+  sdk: ^3.8.1
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  record: ^6.2.1
+  permission_handler: ^12.0.3
+  shared_preferences: ^2.5.3
+  mobile_scanner: ^7.2.0
+  file_picker: ^10.1.9
+  image_picker: ^1.1.2
+  path_provider: ^2.1.5
+  flutter_svg: ^2.0.17
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/providers/

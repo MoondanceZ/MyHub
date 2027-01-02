@@ -1,0 +1,978 @@
+diff --git a/main/CMakeLists.txt b/main/CMakeLists.txt
+index 633ef8510d066aaf9ca36e4cb99a7d1ecfcbbeb5..deb240cfae5aa58dc7b6242f251f6ab941ebc340 100644
+--- a/main/CMakeLists.txt
++++ b/main/CMakeLists.txt
+@@ -1094,6 +1094,10 @@ if(CONFIG_IDF_TARGET_ESP32S3)
+ endif()
+ 
+ set(MAIN_PRIV_REQUIRES_EXTRA "")
++if(CONFIG_LOCAL_PCM_CAPTURE)
++    list(APPEND MAIN_PRIV_REQUIRES_EXTRA lwip)
++    list(APPEND INCLUDE_DIRS "${CMAKE_CURRENT_SOURCE_DIR}/../../S3Voice")
++endif()
+ if(CONFIG_XIAOZHI_NETWORK_ETHERNET AND CONFIG_XIAOZHI_ETH_PHY_IP101)
+     list(APPEND MAIN_PRIV_REQUIRES_EXTRA espressif__ip101)
+ endif()
+diff --git a/main/Kconfig.projbuild b/main/Kconfig.projbuild
+index 6a7c0fb50a0a197acf41f4a4cbe35bc25fc5dd9d..03b35ed69f705fa7cbef389627e3af181f2a5313 100644
+--- a/main/Kconfig.projbuild
++++ b/main/Kconfig.projbuild
+@@ -1152,6 +1152,11 @@ menu "Camera Configuration"
+     endif
+ endmenu
+ 
++config LOCAL_PCM_CAPTURE
++    bool "S3Voice push-to-talk for MobileToPcInput"
++    depends on BOARD_TYPE_WAVESHARE_ESP32_S3_TOUCH_AMOLED_2_16
++    default n
++
+ menu "TAIJIPAI_S3_CONFIG"
+     depends on BOARD_TYPE_TAIJI_PI_S3
+     choice I2S_TYPE_TAIJIPI_S3
+diff --git a/main/application.cc b/main/application.cc
+index 31de2051456cbea1be06d338ebb5c04df7966fe3..b7ece775789f542b3af188cd0fc1149de9d54c5d 100644
+--- a/main/application.cc
++++ b/main/application.cc
+@@ -316,6 +316,11 @@ void Application::HandleNetworkConnectedEvent() {
+ void Application::HandleNetworkDisconnectedEvent() {
+     // Close current conversation when network disconnected
+     auto state = GetDeviceState();
++#if CONFIG_LOCAL_PCM_CAPTURE
++    if (state == kDeviceStateLocalInput) {
++        SetDeviceState(kDeviceStateIdle);
++    }
++#endif
+     if (state == kDeviceStateNotifying) {
+         StopNotification();
+     }
+@@ -1004,7 +1009,26 @@ void Application::HandleStateChangedEvent() {
+     auto led = board.GetLed();
+     led->OnStateChanged();
+ 
++#if CONFIG_LOCAL_PCM_CAPTURE
++    // State-change notifications can coalesce (e.g. release immediately followed by BOOT).
++    if (new_state != kDeviceStateLocalInput && audio_service_.LocalCaptureActive()) {
++        audio_service_.EnableLocalCapture(false);
++        board.SetPowerSaveLevel(PowerSaveLevel::LOW_POWER);
++    }
++#endif
+     switch (new_state) {
++#if CONFIG_LOCAL_PCM_CAPTURE
++        case kDeviceStateLocalInput:
++            audio_service_.EnableWakeWordDetection(false);
++            audio_service_.EnableVoiceProcessing(false);
++            audio_service_.EnableLocalCapture(true);
++            if (audio_service_.LocalCaptureActive()) {
++                board.SetPowerSaveLevel(PowerSaveLevel::PERFORMANCE);
++            } else {
++                SetDeviceState(kDeviceStateIdle);
++            }
++            break;
++#endif
+         case kDeviceStateUnknown:
+         case kDeviceStateIdle:
+             // Keep a just-raised network error visible. SetDeviceState(idle)
+diff --git a/main/audio/audio_service.cc b/main/audio/audio_service.cc
+index 7f7582b5e0c75590fb324b87c72f6ce75395d8de..59d8b6ed466fd7be4bfa4c117dc469c6b54fc380 100644
+--- a/main/audio/audio_service.cc
++++ b/main/audio/audio_service.cc
+@@ -28,6 +28,11 @@
+ AudioService::AudioService() { event_group_ = xEventGroupCreate(); }
+ 
+ AudioService::~AudioService() {
++#if CONFIG_LOCAL_PCM_CAPTURE
++    if (local_queue_) {
++        vQueueDelete(local_queue_);
++    }
++#endif
+     if (event_group_ != nullptr) {
+         vEventGroupDelete(event_group_);
+     }
+@@ -233,14 +238,53 @@ bool AudioService::ReadAudioData(std::vector<int16_t>& data, int sample_rate, in
+     if (audio_debugger_ == nullptr) {
+         audio_debugger_ = std::make_unique<AudioDebugger>();
+     }
+-    audio_debugger_->Feed(data);
++#if CONFIG_LOCAL_PCM_CAPTURE
++    if (!LocalCaptureActive())
++#endif
++        audio_debugger_->Feed(data);
+ #endif
+ 
+     return true;
+ }
+ 
++#if CONFIG_LOCAL_PCM_CAPTURE
++void AudioService::EnableLocalCapture(bool enable) {
++    if (enable == LocalCaptureActive()) {
++        return;
++    }
++    if (enable) {
++        if (!local_queue_) {
++            local_queue_ = xQueueCreate(16, sizeof(LocalPcm));
++        }
++        if (!local_queue_) {
++            local_failed_ = true;
++            return;
++        }
++        xQueueReset(local_queue_);
++        local_failed_ = false;
++        local_epoch_.fetch_add(1);
++        xEventGroupSetBits(event_group_, AS_EVENT_LOCAL_CAPTURE);
++    } else {
++        xEventGroupClearBits(event_group_, AS_EVENT_LOCAL_CAPTURE);
++        local_epoch_.fetch_add(1);
++    }
++}
++
++bool AudioService::PopLocalPcm(LocalPcm& pcm) {
++    while (LocalCaptureActive() && xQueueReceive(local_queue_, &pcm, 0) == pdTRUE) {
++        if (pcm.epoch == local_epoch_.load()) {
++            return true;
++        }
++    }
++    return false;
++}
++#endif
++
+ void AudioService::AudioInputTask() {
+     constexpr EventBits_t kAudioInputActiveBits = AS_EVENT_AUDIO_TESTING_RUNNING |
++#if CONFIG_LOCAL_PCM_CAPTURE
++                                                  AS_EVENT_LOCAL_CAPTURE |
++#endif
+                                                   AS_EVENT_WAKE_WORD_RUNNING |
+                                                   AS_EVENT_AUDIO_PROCESSOR_RUNNING;
+ 
+@@ -306,11 +350,39 @@ void AudioService::AudioInputTask() {
+             }
+         }
+ 
+-        /* Feed the selected audio engine */
+-        if (bits & (AS_EVENT_WAKE_WORD_RUNNING | AS_EVENT_AUDIO_PROCESSOR_RUNNING)) {
++        /* Read I2S from this task only. Discard reads spanning a change of owner. */
++        if (bits & (kAudioInputActiveBits & ~AS_EVENT_AUDIO_TESTING_RUNNING)) {
++#if CONFIG_LOCAL_PCM_CAPTURE
++            const uint32_t epoch = local_epoch_.load();
++            if (bool(bits & AS_EVENT_LOCAL_CAPTURE) != bool(epoch & 1)) {
++                continue;
++            }
++#endif
+             int samples = 160;  // 10ms
+             std::vector<int16_t> data;
+             if (ReadAudioData(data, 16000, samples)) {
++#if CONFIG_LOCAL_PCM_CAPTURE
++                if (epoch != local_epoch_.load()) {
++                    continue;
++                }
++                if (epoch & 1) {
++                    LocalPcm pcm{};
++                    pcm.epoch = epoch;
++                    const int stride = codec_->input_channels();
++                    pcm.count = data.size() / stride;
++                    if (pcm.count > std::size(pcm.samples)) {
++                        local_failed_ = true;
++                        continue;
++                    }
++                    for (size_t i = 0; i < pcm.count; ++i) {
++                        pcm.samples[i] = data[i * stride];  // Exclude playback reference.
++                    }
++                    if (pcm.count && xQueueSend(local_queue_, &pcm, 0) != pdTRUE) {
++                        local_failed_ = true;
++                    }
++                    continue;
++                }
++#endif
+                 audio_engine_->Feed(std::move(data));
+                 continue;
+             }
+diff --git a/main/audio/audio_service.h b/main/audio/audio_service.h
+index f8b510f62597a92933d8debf37d2c83f5f8157bc..3f33d1c099def940f02accfa55fc1f2c8b223c6d 100644
+--- a/main/audio/audio_service.h
++++ b/main/audio/audio_service.h
+@@ -10,6 +10,7 @@
+ #include <esp_timer.h>
+ #include <freertos/FreeRTOS.h>
+ #include <freertos/event_groups.h>
++#include <freertos/queue.h>
+ #include <freertos/task.h>
+ #include <model_path.h>
+ #include "esp_ae_rate_cvt.h"
+@@ -52,6 +53,9 @@
+ #define AS_EVENT_WAKE_WORD_RUNNING (1 << 1)
+ #define AS_EVENT_AUDIO_PROCESSOR_RUNNING (1 << 2)
+ #define AS_EVENT_AUDIO_INPUT_STOP_REQUEST (1 << 4)
++#if CONFIG_LOCAL_PCM_CAPTURE
++#define AS_EVENT_LOCAL_CAPTURE (1 << 5)
++#endif
+ 
+ #define AS_OPUS_GET_FRAME_DRU_ENUM(duration_ms)                  \
+     ((duration_ms) == 5     ? ESP_OPUS_ENC_FRAME_DURATION_5_MS   \
+@@ -125,6 +129,18 @@ public:
+     bool IsVoiceDetected() const { return voice_detected_; }
+     bool IsIdle();
+     bool IsPlaybackIdle();
++#if CONFIG_LOCAL_PCM_CAPTURE
++    // 16 kHz microphone only. Allow a little rate-converter output jitter.
++    struct LocalPcm {
++        uint32_t epoch;
++        size_t count;
++        int16_t samples[192];
++    };
++    void EnableLocalCapture(bool enable);
++    bool LocalCaptureActive() const { return local_epoch_.load() & 1; }
++    bool LocalCaptureFailed() const { return local_failed_.load(); }
++    bool PopLocalPcm(LocalPcm& pcm);
++#endif
+     bool IsWakeWordRunning() const {
+         return xEventGroupGetBits(event_group_) & AS_EVENT_WAKE_WORD_RUNNING;
+     }
+@@ -149,6 +165,11 @@ public:
+     void SetModelsList(srmodel_list_t* models_list);
+ 
+ private:
++#if CONFIG_LOCAL_PCM_CAPTURE
++    std::atomic<uint32_t> local_epoch_{0};
++    std::atomic<bool> local_failed_{false};
++    QueueHandle_t local_queue_ = nullptr;
++#endif
+     AudioCodec* codec_ = nullptr;
+     AudioServiceCallbacks callbacks_;
+     std::unique_ptr<AudioEngine> audio_engine_;
+diff --git a/main/boards/waveshare/esp32-s3-touch-amoled-2.16/README.md b/main/boards/waveshare/esp32-s3-touch-amoled-2.16/README.md
+index e8233a9cfa7310d9fbd50bab92c82d23b02a4595..85e21b3ecca4f3fceb4d7d02e493a702ce26873d 100644
+--- a/main/boards/waveshare/esp32-s3-touch-amoled-2.16/README.md
++++ b/main/boards/waveshare/esp32-s3-touch-amoled-2.16/README.md
+@@ -1,5 +1,22 @@
+ # Waveshare ESP32-S3-Touch-AMOLED-2.16
+ 
++## Optional S3Voice variant
++
++The original variant keeps its board identity and controls. The additional
++`esp32-s3-touch-amoled-2.16-s3voice` variant uses the same 16 MB partition
++layout and the shared headers in the sibling `S3Voice` directory. Build it
++in the ESP-IDF 6.1 environment from the XiaoZhi repository root.
++
++```sh
++python scripts/build.py waveshare/esp32-s3-touch-amoled-2.16 --name esp32-s3-touch-amoled-2.16-s3voice --zip
++```
++
++From standby, tap PC then IP to save the receiver IPv4 address and optional
++port (default 8765). Tap the waveform to cycle styles. Hold Key3 (active-low
++GPIO18) to stream the microphone to MobileToPcInput and release to stop.
++The PC mode temporarily suspends wake detection. BOOT retains its normal role.
++Use a trusted LAN as this receiver uses unauthenticated TCP.
++
+ 
+ [ESP32-S3-Touch-AMOLED-2.16](https://www.waveshare.com/esp32-s3-touch-amoled-2.16.htm) ESP32-S3-Touch-AMOLED-2.16 is a high performance, highly integrated microcontroller development board designed by Waveshare.\
+ In the smaller form, the 2.16-inch capacitive HD AMOLED screen, highly integrated power management chip, six-axis sensor (three-axis accelerometer and three-axis gyroscope), RTC, low-power audio codec chip and echo cancellation circuit are mounted on the board, which is convenient for development and embedding into the product.
+diff --git a/main/boards/waveshare/esp32-s3-touch-amoled-2.16/config.h b/main/boards/waveshare/esp32-s3-touch-amoled-2.16/config.h
+index 11fd682d30345b50c6975bfea8f2c9d88bcf174c..4995f2627f5d6fd550f95f03fb3c6e569786eea8 100644
+--- a/main/boards/waveshare/esp32-s3-touch-amoled-2.16/config.h
++++ b/main/boards/waveshare/esp32-s3-touch-amoled-2.16/config.h
+@@ -25,6 +25,9 @@
+ 
+ #define I2C_ADDRESS         ESP_IO_EXPANDER_I2C_TCA9554_ADDRESS_000
+ #define BOOT_BUTTON_GPIO GPIO_NUM_0
++#if CONFIG_LOCAL_PCM_CAPTURE
++#define PC_INPUT_BUTTON_GPIO GPIO_NUM_18
++#endif
+ 
+ #define EXAMPLE_PIN_NUM_LCD_CS GPIO_NUM_12
+ #define EXAMPLE_PIN_NUM_LCD_PCLK GPIO_NUM_38
+diff --git a/main/boards/waveshare/esp32-s3-touch-amoled-2.16/config.json b/main/boards/waveshare/esp32-s3-touch-amoled-2.16/config.json
+index b4b42928643aef825b0dae4c84ff48a54a54f035..7510a5c4adb1d669e250cbd32eef4d769116e8a6 100644
+--- a/main/boards/waveshare/esp32-s3-touch-amoled-2.16/config.json
++++ b/main/boards/waveshare/esp32-s3-touch-amoled-2.16/config.json
+@@ -10,6 +10,15 @@
+                 "CONFIG_BOARD_TYPE_WAVESHARE_ESP32_S3_TOUCH_AMOLED_2_16=y",
+                 "CONFIG_USE_DEVICE_AEC=y"
+             ]
++        },
++        {
++            "name": "esp32-s3-touch-amoled-2.16-s3voice",
++            "sdkconfig_append": [
++                "CONFIG_USE_WECHAT_MESSAGE_STYLE=n",
++                "CONFIG_BOARD_TYPE_WAVESHARE_ESP32_S3_TOUCH_AMOLED_2_16=y",
++                "CONFIG_USE_DEVICE_AEC=y",
++                "CONFIG_LOCAL_PCM_CAPTURE=y"
++            ]
+         }
+     ]
+-}
+\ No newline at end of file
++}
+diff --git a/main/boards/waveshare/esp32-s3-touch-amoled-2.16/esp32-s3-touch-amoled-2.16.cc b/main/boards/waveshare/esp32-s3-touch-amoled-2.16/esp32-s3-touch-amoled-2.16.cc
+index ff17a56daadec860362fe1d68fd12a3ab55e4bca..2343bab6221577164cd822c5d81e8bdcdcde0c5d 100644
+--- a/main/boards/waveshare/esp32-s3-touch-amoled-2.16/esp32-s3-touch-amoled-2.16.cc
++++ b/main/boards/waveshare/esp32-s3-touch-amoled-2.16/esp32-s3-touch-amoled-2.16.cc
+@@ -1,5 +1,8 @@
+ #include "wifi_board.h"
+ #include "display/lcd_display.h"
++#if CONFIG_LOCAL_PCM_CAPTURE
++#include "pc_input.h"
++#endif
+ #include "esp_lcd_co5300.h"
+ 
+ #include "codecs/box_audio_codec.h"
+@@ -120,6 +123,9 @@ public:
+         lv_obj_set_style_pad_left(status_bar_, LV_HOR_RES*  0.1, 0);
+         lv_obj_set_style_pad_right(status_bar_, LV_HOR_RES*  0.1, 0);
+         lv_display_add_event_cb(display_, rounder_event_cb, LV_EVENT_INVALIDATE_AREA, NULL);
++#if CONFIG_LOCAL_PCM_CAPTURE
++        InitializePcInput();
++#endif
+     }
+ };
+ 
+diff --git a/main/boards/waveshare/esp32-s3-touch-amoled-2.16/pc_endpoint.h b/main/boards/waveshare/esp32-s3-touch-amoled-2.16/pc_endpoint.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..e40eb8d34156644e3a872d966839b2d843c39f30
+--- /dev/null
++++ b/main/boards/waveshare/esp32-s3-touch-amoled-2.16/pc_endpoint.h
+@@ -0,0 +1,45 @@
++#pragma once
++
++#include <stdint.h>
++#include <string_view>
++
++namespace s3voice {
++
++// Unambiguous decimal IPv4 with optional port. No DNS or octal interpretation.
++struct Endpoint {
++    uint32_t host = 0;
++    uint16_t port = 8765;
++
++    static bool Parse(std::string_view text, Endpoint& result) {
++        Endpoint next;
++        for (int part = 0; part < 5; ++part) {
++            unsigned n = 0;
++            size_t digits = 0;
++            while (digits < text.size() && text[digits] >= '0' && text[digits] <= '9') {
++                n = n * 10 + text[digits++] - '0';
++                if (n > (part == 4 ? 65535U : 255U))
++                    return false;
++            }
++            if (!digits || (digits > 1 && text.front() == '0'))
++                return false;
++            text.remove_prefix(digits);
++            if (part == 4) {
++                if (n == 0 || !text.empty())
++                    return false;
++                next.port = static_cast<uint16_t>(n);
++                break;
++            }
++            if (!part && (!n || n == 127 || n >= 224))
++                return false;
++            next.host = (next.host << 8) | n;
++            if (part == 3 && text.empty())
++                break;
++            if (text.empty() || text.front() != (part == 3 ? ':' : '.'))
++                return false;
++            text.remove_prefix(1);
++        }
++        result = next;
++        return true;
++    }
++};
++}  // namespace s3voice
+diff --git a/main/boards/waveshare/esp32-s3-touch-amoled-2.16/pc_input.cc b/main/boards/waveshare/esp32-s3-touch-amoled-2.16/pc_input.cc
+new file mode 100644
+index 0000000000000000000000000000000000000000..60977db0211f991920d054d40c798270668e2c52
+--- /dev/null
++++ b/main/boards/waveshare/esp32-s3-touch-amoled-2.16/pc_input.cc
+@@ -0,0 +1,421 @@
++#include "sdkconfig.h"
++#if CONFIG_LOCAL_PCM_CAPTURE
++#include "pc_input.h"
++
++#include <esp_heap_caps.h>
++#include <esp_log.h>
++#include <esp_timer.h>
++#include <lvgl.h>
++#include <wifi_manager.h>
++#include <atomic>
++
++#include "AiPanel.h"
++#include "application.h"
++#include "config.h"
++#include "pc_link.h"
++#include "settings.h"
++
++namespace s3voice {
++namespace {
++constexpr auto kTag = "PCInput";
++constexpr auto kNamespace = "pc_voice";
++uint32_t Now() { return uint32_t(esp_timer_get_time() / 1000); }
++
++struct Shared {
++    // One worker writes, LVGL takes a coalesced copy without blocking on I/O.
++    portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
++    desk::Summary ai;
++    bool changed = false;
++    void Publish(const desk::Summary& update) {
++        portENTER_CRITICAL(&mux);
++        ai.merge(update);
++        changed = true;
++        portEXIT_CRITICAL(&mux);
++    }
++    bool Take(desk::Summary& update) {
++        portENTER_CRITICAL(&mux);
++        bool fresh = changed;
++        if (fresh) {
++            update = ai;
++            ai.clearEvents();
++            changed = false;
++        }
++        portEXIT_CRITICAL(&mux);
++        return fresh;
++    }
++    QueueHandle_t targets = nullptr;
++    std::atomic<bool> editing{false}, connected{false}, open_panel{false};
++    std::atomic<uint32_t> peak{0}, started{0}, request{0};
++    std::atomic<bool> recording{false};
++} shared;
++
++class Worker {
++public:
++    void Run() {
++        while (true) {
++            Step(Now());
++            vTaskDelay(1);  // 10 ms at the board's 100 Hz tick rate.
++        }
++    }
++
++private:
++    Link link_;
++    Endpoint target_;
++    voice::Key key_;
++    voice::Stream<Link> stream_{link_};
++    uint32_t ticket_ = 0, pressed_ = 0, last_audio_ = 0;
++    bool pending_ = false;
++
++    void Request(uint32_t now) {
++        pending_ = true;
++        pressed_ = now;
++        if (!++ticket_)
++            ++ticket_;
++        shared.request = ticket_;
++        Application::GetInstance().Schedule([ticket = ticket_] {
++            auto& app = Application::GetInstance();
++            // Reject activation, chat, pending playback and open AI channels.
++            if (shared.request == ticket && !shared.editing && app.CanEnterSleepMode() &&
++                gpio_get_level(PC_INPUT_BUTTON_GPIO) == 0) {
++                app.SetDeviceState(kDeviceStateLocalInput);
++            }
++        });
++    }
++
++    void Finish(bool broken) {
++        if (pending_) {
++            shared.request = 0;
++            pending_ = false;
++            if (!broken && stream_.active())
++                broken = !stream_.stop();
++            stream_.abort();
++            shared.recording = false;
++            shared.peak = 0;
++            Application::GetInstance().Schedule([] {
++                auto& app = Application::GetInstance();
++                if (app.GetDeviceState() == kDeviceStateLocalInput)
++                    app.SetDeviceState(kDeviceStateIdle);
++            });
++        }
++        if (broken) {
++            if (shared.connected.exchange(false)) shared.Publish({});
++            key_ = {};
++            link_.Close();
++        }
++    }
++
++    void Step(uint32_t now) {
++        if (xQueueReceive(shared.targets, &target_, 0) == pdTRUE)
++            Finish(true);
++        if (!WifiManager::GetInstance().IsConnected() || !link_.Poll(target_, now)) {
++            Finish(true);
++            return;
++        }
++        if (link_.Ready() && !shared.connected) {
++            key_ = {};  // Reconnection always requires a stable release.
++            if (!stream_.subscribe()) { Finish(true); return; }
++            shared.connected = true;
++        }
++        auto& app = Application::GetInstance();
++        if (link_.ai.changed) shared.Publish(link_.ai.take());
++        auto& audio = app.GetAudioService();
++        auto edge = key_.poll(gpio_get_level(PC_INPUT_BUTTON_GPIO) == 0, now);
++        if (edge == voice::Key::Press && !pending_ && !shared.editing &&
++            app.GetDeviceState() == kDeviceStateIdle) {
++            if (link_.Ready())
++                Request(now);
++            else
++                shared.open_panel = true;
++        }
++        if (!pending_)
++            return;
++
++        if (!stream_.active()) {
++            if (edge == voice::Key::Release || shared.editing || now - pressed_ > 650) {
++                Finish(false);
++                return;
++            }
++            if (app.GetDeviceState() != kDeviceStateLocalInput || !audio.LocalCaptureActive())
++                return;
++            if (!stream_.start()) {
++                Finish(true);
++                return;
++            }
++            shared.started = last_audio_ = now;
++            shared.recording = true;
++        }
++
++        if (app.GetDeviceState() != kDeviceStateLocalInput || !audio.LocalCaptureActive() ||
++            audio.LocalCaptureFailed() || now - last_audio_ > 500) {
++            Finish(false);
++            return;
++        }
++        AudioService::LocalPcm pcm;
++        uint32_t peak = 0;
++        // Bound work even if the peer stops reading. Never wait on the I2S task.
++        for (int i = 0; i < 4 && audio.PopLocalPcm(pcm); ++i) {
++            if (!stream_.mono(pcm.samples, pcm.count, peak)) {
++                Finish(true);
++                return;
++            }
++            last_audio_ = now;
++        }
++        auto previous = shared.peak.load();
++        while (previous < peak && !shared.peak.compare_exchange_weak(previous, peak)) {
++        }
++        if (edge == voice::Key::Release)
++            Finish(false);
++    }
++};
++
++// LVGL objects and canvas pixels belong exclusively to the LVGL thread.
++class Panel {
++public:
++    bool Init() {
++        auto pixels = static_cast<uint16_t*>(heap_caps_calloc(
++            waves::width * waves::height, sizeof(uint16_t), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
++        if (!pixels)
++            return false;
++        waves_.attach(pixels);
++        Settings prefs(kNamespace);
++        address_ = prefs.GetString("endpoint");
++        Endpoint target;
++        if (Endpoint::Parse(address_, target))
++            xQueueOverwrite(shared.targets, &target);
++        else
++            address_.clear();
++        int saved = prefs.GetInt("style");
++        if (saved >= 0 && saved < waves::Count)
++            style_ = waves::valid(saved);
++
++        auto layer = lv_layer_top();
++        launcher_ = Button(layer, "PC", 174, 390, 98, 56);
++        ai_button_ = Button(layer, "AI", 303, 390, 136, 56);
++        Visible(ai_button_, false);
++        canvas_ = lv_canvas_create(layer);
++        lv_canvas_set_buffer(canvas_, pixels, waves::width, waves::height, LV_COLOR_FORMAT_RGB565);
++        lv_obj_center(canvas_);
++        lv_obj_add_flag(canvas_, LV_OBJ_FLAG_CLICKABLE);
++        lv_obj_remove_flag(canvas_, LV_OBJ_FLAG_SCROLLABLE);
++        lv_obj_add_event_cb(
++            canvas_,
++            [](lv_event_t* event) {
++                auto self = static_cast<Panel*>(lv_event_get_user_data(event));
++                self->Click("next");
++            },
++            LV_EVENT_CLICKED, this);
++        ip_ = Button(canvas_, "IP", 147, 69, 74, 52);
++        exit_ = Button(canvas_, "X", 333, 69, 74, 52);
++        status_ = Text(canvas_);
++        lv_obj_align(status_, LV_ALIGN_TOP_MID, 0, 57);
++
++        editor_ = lv_obj_create(layer);
++        lv_obj_remove_style_all(editor_);
++        lv_obj_set_size(editor_, 480, 480);
++        lv_obj_center(editor_);
++        lv_obj_set_style_bg_color(editor_, lv_color_black(), 0);
++        lv_obj_set_style_bg_opa(editor_, LV_OPA_COVER, 0);
++        lv_obj_remove_flag(editor_, LV_OBJ_FLAG_SCROLLABLE);
++        value_ = Text(editor_);
++        lv_obj_align(value_, LV_ALIGN_TOP_MID, 0, 57);
++        constexpr const char* keys[] = {"1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "0", ":"};
++        for (int i = 0; i < 12; ++i)
++            Button(editor_, keys[i], 240 + (i % 3 - 1) * 98, 125 + i / 3 * 62, 90, 56);
++        Button(editor_, "X", 148, 378, 76, 54);
++        Button(editor_, "DEL", 240, 378, 90, 54);
++        Button(editor_, "OK", 332, 378, 76, 54);
++        Visible(launcher_, false);
++        Visible(editor_, false);
++        Visible(canvas_, false);
++        return lv_timer_create(
++                   [](lv_timer_t* t) { static_cast<Panel*>(lv_timer_get_user_data(t))->Refresh(); },
++                   70, this) != nullptr;
++    }
++
++private:
++    desk::Display ai_;
++    lv_obj_t* ai_button_;
++    bool dashboard_ = false, was_ai_ = false, was_alert_ = false;
++    waves::Panel waves_;
++    waves::Style style_ = waves::Bars;
++    lv_obj_t *launcher_, *canvas_, *status_, *ip_, *exit_, *editor_, *value_;
++    bool preview_ = false, dirty_ = false, redraw_ = true, was_recording_ = false;
++    uint32_t changed_ = 0, seconds_ = 0;
++    std::string address_, input_, previous_status_;
++
++    static void Visible(lv_obj_t* obj, bool show) {
++        if (show)
++            lv_obj_remove_flag(obj, LV_OBJ_FLAG_HIDDEN);
++        else
++            lv_obj_add_flag(obj, LV_OBJ_FLAG_HIDDEN);
++    }
++    static lv_obj_t* Text(lv_obj_t* parent) {
++        lv_obj_t* label = lv_label_create(parent);
++        lv_obj_set_style_text_color(label, lv_color_hex(0x90f2cf), 0);
++        lv_obj_set_style_text_font(label, LV_FONT_DEFAULT, 0);
++        return label;
++    }
++
++    lv_obj_t* Button(lv_obj_t* parent, const char* text, int x, int y, int w, int h) {
++        auto button = lv_button_create(parent);
++        lv_obj_set_size(button, w, h);
++        lv_obj_align(button, LV_ALIGN_CENTER, x - 240, y - 240);
++        lv_obj_set_style_bg_color(button, lv_color_hex(0x152723), 0);
++        lv_obj_set_style_radius(button, 18, 0);
++        lv_obj_set_style_shadow_width(button, 0, 0);
++        auto label = Text(button);
++        lv_obj_set_style_text_font(label,
++                                   lv_obj_get_style_text_font(lv_screen_active(), LV_PART_MAIN), 0);
++        lv_label_set_text(label, text);
++        lv_obj_center(label);
++        lv_obj_add_event_cb(
++            button,
++            [](lv_event_t* event) {
++                auto self = static_cast<Panel*>(lv_event_get_user_data(event));
++                auto obj = static_cast<lv_obj_t*>(lv_event_get_current_target(event));
++                self->Click(lv_label_get_text(lv_obj_get_child(obj, 0)));
++            },
++            LV_EVENT_CLICKED, this);
++        return button;
++    }
++
++    void Click(std::string_view key) {
++        if (shared.request || shared.recording ||
++            Application::GetInstance().GetDeviceState() != kDeviceStateIdle)
++            return;
++        if (key == "next" && (ai_.showing || dashboard_)) {
++            if (ai_.showing) ai_.dismiss();
++            else dashboard_ = false;
++        } else if (key == "AI") {
++            dashboard_ = true;
++        } else if (key == "PC") {
++            preview_ = true;
++        } else if (key == "IP") {
++            input_ = address_;
++            shared.editing = true;
++        } else if (key == "X") {
++            if (shared.editing)
++                shared.editing = false;
++            else
++                preview_ = false;
++        } else if (shared.editing) {
++            if (key == "OK") {
++                Endpoint target;
++                if (!input_.empty() && !Endpoint::Parse(input_, target)) {
++                    lv_label_set_text(value_, "Invalid IP or port");
++                    return;
++                }
++                address_ = input_;
++                Settings(kNamespace, true).SetString("endpoint", address_);
++                xQueueOverwrite(shared.targets, &target);
++                shared.editing = false;
++            } else if (key == "DEL") {
++                if (!input_.empty())
++                    input_.pop_back();
++            } else if (key.size() == 1 && input_.size() < 21) {
++                input_ += key;
++            }
++        } else if (key == "next") {
++            style_ = waves::valid((int(style_) + 1) % waves::Count);
++            dirty_ = true;
++            changed_ = Now();
++        }
++        if (shared.editing)
++            lv_label_set_text(value_, input_.empty() ? "IPv4   /   IPv4:port" : input_.c_str());
++        redraw_ = true;
++    }
++
++    void Refresh() {
++        const uint32_t now = Now();
++        const bool rec = shared.recording;
++        const auto state = Application::GetInstance().GetDeviceState();
++        const bool idle = state == kDeviceStateIdle;
++        if (!idle && state != kDeviceStateLocalInput) {
++            preview_ = false;
++            dashboard_ = false;
++            shared.editing = false;
++        }
++        if (shared.open_panel.exchange(false) && idle)
++            preview_ = true;
++        if (dirty_ && idle && !shared.request && now - changed_ > 1500) {
++            Settings(kNamespace, true).SetInt("style", style_);
++            dirty_ = false;
++        }
++        desk::Summary next;
++        if (shared.Take(next)) {
++            ai_.update(next);
++            redraw_ = true;
++            if (!next.online) dashboard_ = false;
++            if (next.online) {
++                auto label = lv_obj_get_child(ai_button_, 0);
++                auto summary = std::string("AI ") + std::to_string(next.active());
++                if (next.unread) summary += " +" + std::to_string(next.unread);
++                lv_label_set_text(label, summary.c_str());
++            }
++        }
++        bool available = idle && !rec && !shared.editing && !shared.request;
++        bool alert = ai_.tick(now, available);
++        bool ai = available && (dashboard_ || alert);
++        if (was_ai_ != ai || alert != was_alert_) redraw_ = true;
++        was_ai_ = ai;
++        was_alert_ = alert;
++        const bool show = ai || rec || (idle && preview_ && !shared.editing);
++        Visible(launcher_, idle && !preview_ && !rec && !ai);
++        Visible(ai_button_, idle && !preview_ && !rec && !ai && ai_.status.online);
++        Visible(editor_, idle && shared.editing && !rec);
++        Visible(canvas_, show);
++        if (!show) {
++            redraw_ = true;
++            return;
++        }
++
++        Visible(ip_, !rec && !ai);
++        Visible(exit_, !rec && !ai);
++        Visible(status_, !rec && !ai);
++        if (ai) {
++            if (redraw_) {
++                desk::Face(waves_.framebuffer()).draw(ai_.status, alert);
++                lv_obj_invalidate(canvas_);
++                redraw_ = false;
++            }
++            return;
++        }
++        if (!rec) {
++            std::string status = address_.empty() ? "SET IP" : (shared.connected ? "ON" : "OFF");
++            status += "  " + std::to_string(int(style_) + 1) + "/5";
++            if (status != previous_status_) {
++                lv_label_set_text(status_, status.c_str());
++                previous_status_ = status;
++            }
++        }
++        uint32_t elapsed = rec ? (now - shared.started.load()) / 1000 : 0;
++        bool reset = redraw_ || was_recording_ != rec;
++        if (!reset && !rec)
++            return;
++        waves_.draw(style_, rec, elapsed, shared.peak.exchange(0), now, reset,
++                    reset || elapsed != seconds_);
++        lv_area_t area{0, waves_.first, waves::width - 1, waves_.first + waves_.rows - 1};
++        lv_obj_invalidate_area(canvas_, &area);
++        was_recording_ = rec;
++        seconds_ = elapsed;
++        redraw_ = false;
++    }
++};
++}  // namespace
++}  // namespace s3voice
++
++void InitializePcInput() {
++    using namespace s3voice;
++    static Panel panel;
++    static Worker worker;
++    gpio_config_t pin{};
++    pin.pin_bit_mask = 1ULL << PC_INPUT_BUTTON_GPIO;
++    pin.mode = GPIO_MODE_INPUT;
++    pin.pull_up_en = GPIO_PULLUP_ENABLE;
++    shared.targets = xQueueCreate(1, sizeof(Endpoint));
++    if (!shared.targets || gpio_config(&pin) != ESP_OK || !panel.Init() ||
++        xTaskCreate([](void*) { worker.Run(); }, "pc_input", 5120, nullptr, 4, nullptr) != pdPASS) {
++        ESP_LOGE(kTag, "PC input unavailable");
++    }
++}
++#endif
+diff --git a/main/boards/waveshare/esp32-s3-touch-amoled-2.16/pc_input.h b/main/boards/waveshare/esp32-s3-touch-amoled-2.16/pc_input.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..038957bfa778ad9ba52e9f3c406545a1e83c7866
+--- /dev/null
++++ b/main/boards/waveshare/esp32-s3-touch-amoled-2.16/pc_input.h
+@@ -0,0 +1,4 @@
++#pragma once
++
++// Called once under the display lock, after LVGL and touch have started.
++void InitializePcInput();
+diff --git a/main/boards/waveshare/esp32-s3-touch-amoled-2.16/pc_link.h b/main/boards/waveshare/esp32-s3-touch-amoled-2.16/pc_link.h
+new file mode 100644
+index 0000000000000000000000000000000000000000..17a536586afef6c12f65e2b6907fec8562b82235
+--- /dev/null
++++ b/main/boards/waveshare/esp32-s3-touch-amoled-2.16/pc_link.h
+@@ -0,0 +1,101 @@
++#pragma once
++
++#include <errno.h>
++#include <fcntl.h>
++#include <lwip/sockets.h>
++
++#include "VoiceProtocol.h"
++#include "AiSync.h"
++#include "pc_endpoint.h"
++
++namespace s3voice {
++
++// One owner (the PC worker). Dial and greeting never block the key scanner.
++class Link {
++public:
++    desk::Receiver ai;
++    bool Ready() const { return phase_ == ReadyForAudio; }
++
++    void Close() {
++        if (fd_ >= 0)
++            close(fd_);
++        fd_ = -1;
++        phase_ = Offline;
++        greeting_ = {};
++        ai = {};
++    }
++
++    bool Poll(const Endpoint& target, uint32_t now) {
++        if (phase_ == Offline) {
++            if (!target.host || (attempted_ && now - attempt_ < 2500))
++                return true;
++            attempted_ = true;
++            attempt_ = now;
++            fd_ = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
++            if (fd_ < 0 || fcntl(fd_, F_SETFL, O_NONBLOCK) < 0)
++                return false;
++            int yes = 1;
++            setsockopt(fd_, IPPROTO_TCP, TCP_NODELAY, &yes, sizeof(yes));
++            setsockopt(fd_, SOL_SOCKET, SO_KEEPALIVE, &yes, sizeof(yes));
++            int idle = 5, interval = 1, retries = 3;
++            setsockopt(fd_, IPPROTO_TCP, TCP_KEEPIDLE, &idle, sizeof(idle));
++            setsockopt(fd_, IPPROTO_TCP, TCP_KEEPINTVL, &interval, sizeof(interval));
++            setsockopt(fd_, IPPROTO_TCP, TCP_KEEPCNT, &retries, sizeof(retries));
++            sockaddr_in address{};
++            address.sin_family = AF_INET;
++            address.sin_addr.s_addr = htonl(target.host);
++            address.sin_port = htons(target.port);
++            if (connect(fd_, reinterpret_cast<sockaddr*>(&address), sizeof(address)) < 0 &&
++                errno != EINPROGRESS)
++                return false;
++            phase_ = Connecting;
++        }
++        if (!Ready() && now - attempt_ > 2000)
++            return false;
++        if (phase_ == Connecting) {
++            int rc = Writable(0);
++            if (rc <= 0)
++                return rc == 0;
++            int error = 0;
++            socklen_t length = sizeof(error);
++            if (getsockopt(fd_, SOL_SOCKET, SO_ERROR, &error, &length) || error)
++                return false;
++            phase_ = Greeting;
++        }
++        uint8_t bytes[64];
++        int n = recv(fd_, bytes, sizeof(bytes), 0);
++        if (n < 0)
++            return errno == EAGAIN || errno == EWOULDBLOCK;
++        if (!n) return false;
++        if (Ready()) return ai.feed(bytes, n);
++        for (int i = 0; i < n; ++i) {
++            if (!greeting_.feed(bytes[i]))
++                return false;
++        }
++        if (greeting_.accepted())
++            phase_ = ReadyForAudio;
++        return true;
++    }
++
++    size_t writeSome(const uint8_t* data, size_t size) {
++        int n = send(fd_, data, size, 0);
++        if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK) && Writable(80000) > 0)
++            n = send(fd_, data, size, 0);
++        return n > 0 ? size_t(n) : 0;
++    }
++
++private:
++    int Writable(int us) {
++        fd_set writers;
++        FD_ZERO(&writers);
++        FD_SET(fd_, &writers);
++        timeval tv{0, us};
++        return select(fd_ + 1, nullptr, &writers, nullptr, &tv);
++    }
++    int fd_ = -1;
++    uint32_t attempt_ = 0;
++    bool attempted_ = false;
++    enum { Offline, Connecting, Greeting, ReadyForAudio } phase_ = Offline;
++    voice::Greeting greeting_;
++};
++}  // namespace s3voice
+diff --git a/main/device_state.h b/main/device_state.h
+index a769e9115f37a92606329b9f1f578da1e27e3a6e..fec2956c0297db8e1254172bdc838af26a801e02 100644
+--- a/main/device_state.h
++++ b/main/device_state.h
+@@ -1,6 +1,8 @@
+ #ifndef _DEVICE_STATE_H_
+ #define _DEVICE_STATE_H_
+ 
++#include "sdkconfig.h"
++
+ enum DeviceState {
+     kDeviceStateUnknown,
+     kDeviceStateStarting,
+@@ -13,7 +15,10 @@ enum DeviceState {
+     kDeviceStateUpgrading,
+     kDeviceStateActivating,
+     kDeviceStateAudioTesting,
++#if CONFIG_LOCAL_PCM_CAPTURE
++    kDeviceStateLocalInput,
++#endif
+     kDeviceStateFatalError
+ };
+ 
+-#endif // _DEVICE_STATE_H_ 
+\ No newline at end of file
++#endif  // _DEVICE_STATE_H_
+diff --git a/main/device_state_machine.cc b/main/device_state_machine.cc
+index d81ed199db5209809720fad01127e84a472ab71b..d62f9cbeeab4c86271cce549d20e86032c5514e6 100644
+--- a/main/device_state_machine.cc
++++ b/main/device_state_machine.cc
+@@ -18,6 +18,9 @@ static const char* const STATE_STRINGS[] = {
+     "upgrading",
+     "activating",
+     "audio_testing",
++#if CONFIG_LOCAL_PCM_CAPTURE
++    "local_input",
++#endif
+     "fatal_error",
+     "invalid_state"
+ };
+@@ -69,9 +72,16 @@ bool DeviceStateMachine::IsValidTransition(DeviceState from, DeviceState to) con
+             return to == kDeviceStateIdle ||
+                    to == kDeviceStateActivating;
+ 
++#if CONFIG_LOCAL_PCM_CAPTURE
++        case kDeviceStateLocalInput:
++            return to == kDeviceStateIdle;
++#endif
+         case kDeviceStateIdle:
+             // Can go to connecting, listening (manual mode), speaking, activating, upgrading, or wifi configuring
+             return to == kDeviceStateConnecting ||
++#if CONFIG_LOCAL_PCM_CAPTURE
++                   to == kDeviceStateLocalInput ||
++#endif
+                    to == kDeviceStateListening ||
+                    to == kDeviceStateSpeaking ||
+                    to == kDeviceStateNotifying ||
